@@ -13,5 +13,4 @@ binding rules for working on the port are in `../AGENTS.md` and
 Older history (QuickDraw shell, renderer experiments) is in
 `../resources/PORT_HISTORY.md`.
 
-Last updated: 2026-10-28, after Phase 2 (commit `ad98851` on
-`feature/phase1-sgp`).
+Last updated: 2026-10-29, Phase 3 in progress (laptop running).

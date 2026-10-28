@@ -41,6 +41,14 @@ cause → resolution (file). Measurements name the machine.
 - **Win32 macros vs. Toolbox**: `sgp_win32.h` defines `ShowCursor` and
   `ShowWindow` as macros; QuickDraw/MacWindows declare functions of the
   same names. → Port files include Mac/SDL headers before `sgp_win32.h`.
+- **More MSVC tolerances in the laptop files** (Phase 3), each fixed
+  behind JA2_PPC in the original file: an empty `enum {}` (`laptop.c`),
+  the address of a cast `&((CHAR16)uiKey)` as a one-character string
+  (`IMP Begin Screen.c`, now a terminated two-character buffer), a
+  `static` definition after an `extern` declaration in the header
+  (`pStringS`, `message.c`), `void EndTurn()` declared without and defined
+  with a `UINT8` parameter (`Overhead.h`), and `#include "Stdio.h"`
+  (`win32-include/Stdio.h`).
 - `gzCreditNames` & co. are defined in a header and in `_GermanText.c`
   with different sizes; `-fcommon` merges them as MSVC did (linker
   warning only).
@@ -63,6 +71,13 @@ cause → resolution (file). Measurements name the machine.
   on the Mac. A SIGALRM version on the host ran at a tenth of real time
   (`usleep` swallowed signals); the host now services timers from the
   message pump.
+- **`qsort` order**: MSVC's `qsort` is not stable and neither are the
+  C libraries' (glibc uses merge sort, newlib its own quicksort). The AIM
+  index sorts 40 mercs by price with many equal prices; host, Mac and
+  Windows showed three different orders. → `SGPQsort` in `sgp_win32.c`
+  is the Visual C++ 6 runtime's algorithm (middle pivot, explicit stack,
+  selection sort up to 8 elements); the host now shows the Windows order
+  for all 40 positions.
 - **Disabled buttons** are drawn by `Blt16BPPBufferPixelateRectWithColor`.
   The assembly compares bytes (`cmp [esi+ebx],0`) and resets the pattern
   index to 0 at each line start, so the first pixel of every line reads
@@ -77,6 +92,14 @@ Swapped so far: SLF library header and directory, STCI headers, ETRLE
 offsets, 16-bit STCI pixels, PCX header (Phase 1); `.edt` text
 (`Encrypted File.c`, `Text Utils.c`), `Ja2.set` (`GameSettings.c`), 16-bit
 WAV samples (`soundman.c`, `sgp_mss.c` streams) in Phase 2.
+Phase 3: `prof.dat` (170 x 716-byte `MERCPROFILESTRUCT`, encrypted with
+`JA2EncryptedFileRead`, swapped after decryption by `SwapMercProfileLE`),
+AIM bios (`AimMembers.c`, wide text). E-mail, files, help and the other
+laptop texts go through `LoadEncryptedDataFromFile`, which already swaps.
+- `line.c` (SGP) wrote 16-bit line and pixel colours as low byte, high
+  byte: on the PPC the gold border of the hover help came out green.
+  → Bytes taken from the colour in memory order (LineDraw, PixelDraw,
+  Draw*Run).
 - Symptom of a missed site: credits text rendered as "AAAA…" on the Mac,
   correct on the little-endian host build.
 - The GCC/PPC layout of the on-disk structs matches MSVC's default
@@ -126,6 +149,25 @@ WAV samples (`soundman.c`, `sgp_mss.c` streams) in Phase 2.
 - `LoadAllItemNames` opens `BINARYDATA\ITEMDESC.EDT` three times per item;
   this is the bulk of the startup time (below).
 
+## Original-code pitfalls found in Phase 3
+
+- The laptop reads soldiers through `MercPtrs[]` and the team ranges in
+  `gTacticalStatus` (`PrintNumberOnTeam`); both are set by `InitOverhead`.
+  A stand-in `InitTacticalEngine` left them NULL (crash on laptop entry).
+  → Overhead.c is ported; its `InitTacticalEngine` runs the ported steps.
+- The AIM merc page draws item pictures from `guiGUNSM`/`guiP*ITEMS`,
+  loaded by `InitializeTacticalInterface` (Interface.c), not by the laptop.
+- The laptop clock ("Tag 1, 01:00") and every daily/hourly strategic event
+  (Speck's mail, Bobby Ray restocks, insurance, mines) come from
+  `SetupNewStrategicGame` in `strategicmap.c`; with its stand-in the clock
+  string stayed empty.
+- Hiring: "Geld überweisen" calls `HireMerc` (Merc Hiring.c), which
+  calls `TacticalCreateSoldier` (Soldier Create.c, Phase 4 stand-in that
+  returns NULL): no money is taken and the conference stays open (host,
+  1-day contract for Gus). The rest of the conference runs as in the
+  original, including "not enough money" for a week with gear and
+  insurance (not yet compared with Windows: Gus was away there).
+
 ## Measurements
 
 | What | Where | Result |
@@ -146,3 +188,16 @@ WAV samples (`soundman.c`, `sgp_mss.c` streams) in Phase 2.
 | Game options | 100 % (QEMU) | – |
 | Options | 98.4 % | volume sliders (the reference's saved `Ja2.set`) |
 | Credits | 96–99 % | scroll position at capture time |
+
+## Comparison with Windows (Phase 3)
+
+QEMU (PPC) screenshots of `tests/autotest/phase3-laptop.txt` against the
+same clicks in winref, `tools/compare_screens.py`:
+
+| Screen | Match | Remaining difference |
+|---|---|---|
+| Mailbox, AIM home, AIM sort | 100 % | – |
+| Files, history, personnel, finances (with hover help) | 100 % | – (99.8 % before the `line.c` fix) |
+| AIM index | order identical (MSVC `qsort`) | "Im Dienst" marks: random per game, as on Windows |
+| AIM merc page, video conference | visual check | depends on the random availability of the merc |
+

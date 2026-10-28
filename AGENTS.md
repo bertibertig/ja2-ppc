@@ -91,6 +91,32 @@ edited.
   newer text than `_GermanText.c`, the port uses the release's text behind
   `JA2_PPC` (game options screen, Ironman messages).
 
+### Laptop layer (Phase 3, 2026-10-29)
+
+- All 57 `Laptop/*.c` files are ported, with what a new game needs from
+  the strategic and tactical layers: `Strategic/` Game Clock, Game Events,
+  Game Event Hook, Game Init, Campaign Init, Hourly Update, Quests,
+  Strategic Status, Strategic Mines, Strategic Turns, `strategic.c`,
+  `strategicmap.c`; `Tactical/` Soldier Profile, Merc Hiring, Items,
+  Weapons, ArmsDealerInvInit, Arms Dealer Init, Faces, Dialogue Control,
+  Interface, Interface Items, Overhead, Tactical Save; `Utils/message.c`,
+  `Event Pump.c`; `TileEngine/environment.c`; `HelpScreen.c`.
+- `InitTacticalEngine` (Overhead.c) runs only the ported steps under
+  JA2_PPC: dirty rects, `InitializeTacticalInterface` (interface graphics;
+  the laptop shows item pictures), game video objects and `InitOverhead`
+  (soldier and team tables).
+- `prof.dat` records are swapped by `SwapMercProfileLE` (Soldier
+  Profile.c, 716 bytes, size-asserted); reuse it for `IMP.dat` and save
+  games. AIM bios are wide text, swapped at the load in `AimMembers.c`.
+- The laptop's own files (finances, history, files `.dat` in `Temp`) are
+  written and read by the port in native order; they become a byte-order
+  question only for Windows save-game compatibility (Phase 6).
+- `tools/update_unported.py` keeps `ja2_ppc_unported.c` in step after
+  files are added to `JA2_GAME_SOURCES`: it links the host build, drops
+  stand-ins the new files define and adds stand-ins (original signature,
+  original initializers) for what they call. Review the generated `0`
+  results that matter (soldier IDs are `NOBODY`, not 0).
+
 ### Platform layer
 
 - `sgp_win32_msg.c`: window messages (`PeekMessage`/`GetMessage`/
@@ -112,6 +138,9 @@ edited.
   in sync.
 - `sgp_wchar.c`: MSVC's wide-string runtime (`swprintf` without size,
   `%s` = wide, `%S` = narrow, two-argument `wcstok`).
+- `sgp_win32.c` also carries MSVC's `rand()` and `qsort()` (mapped in
+  `sgp_platform.h`): the game sorts records with equal keys, and only the
+  Visual C++ algorithm gives the Windows order (AIM index by price).
 - `win32-include/`: stand-ins for `<windows.h>`, `<tchar.h>` etc. that
   include `sgp_win32.h`. Port files include Mac/SDL headers before
   `sgp_win32.h`; its `ShowCursor`/`ShowWindow` macros clash with the
@@ -166,6 +195,8 @@ edited.
   Z-buffer/tactical and 8-bit-destination blitters log
   `SGP: blitter X is not ported yet` and return FALSE until Phase 4.
   Phase 2 added `Blt16BPPBufferPixelateRectWithColor` (disabled buttons).
+  Phase 3 added `Blt8BPPDataTo16BPPBufferOutlineShadow` (item shadows;
+  its clipped variant has its own top-skip quirk and waits for Phase 4).
 - Verification: `tests/autotest/phase2-menus.txt` plus
   `tools/compare_screens.py` against the Windows reference (winref skill).
 

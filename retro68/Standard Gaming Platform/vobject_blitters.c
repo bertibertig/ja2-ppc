@@ -15907,7 +15907,8 @@ BOOLEAN Blt8BPPDataTo16BPPBufferOutlineShadow( UINT16 *pBuffer, UINT32 uiDestPit
 	p16BPPPalette = hSrcVObject->pShadeCurrent;
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferOutlineShadow" );
+	// Index 254 (the outline) stays, every other pixel is shaded.
+	SGP_ETRLE_UNCLIPPED( SrcPtr, DestPtr, usHeight, LineSkip, if( px_ != 254 ) *d_ = ShadeTable[ *d_ ], (void)0 );
 #else
 	__asm {
 

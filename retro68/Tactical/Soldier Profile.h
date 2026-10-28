@@ -157,6 +157,10 @@ enum
 } NPCIDs;
 
 BOOLEAN LoadMercProfiles(void);
+#ifdef JA2_PPC
+// prof.dat, IMP.dat and save games hold little-endian MERCPROFILESTRUCTs.
+void SwapMercProfileLE( MERCPROFILESTRUCT *pProfile );
+#endif
 
 // This function will overload the default for the face index ( which is the ubCharNum )
 void SetProfileFaceData( UINT8 ubCharNum, UINT8 ubFaceIndex, UINT16 usEyesX, UINT16 usEyesY, UINT16 usMouthX, UINT16 usMouthY );

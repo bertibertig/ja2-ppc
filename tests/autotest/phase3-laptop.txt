@@ -1,0 +1,61 @@
+# Phase 3: the original laptop after a new game - help, new-mail notice,
+# mailbox, web browser, AIM home, member index, a merc page with its video
+# conference, files, history, personnel and finances.
+# Coordinates match the Windows reference (winref skill).
+timeout 400
+# Startup (Init, splash fade) takes about 15 s in QEMU.
+wait 20000
+expect main
+click 318 286
+wait 3000
+expect difficulty
+click 200 437
+wait 2000
+expect msgbox
+click 278 314
+wait 8000
+expect intro
+key Escape
+# InitNewGame loads prof.dat, the arms dealers and the laptop.
+waitfor laptop 30000
+wait 3000
+shot laptop_help
+click 549 100
+wait 3000
+shot new_mail
+click 325 234
+wait 3000
+shot mailbox
+click 60 112
+wait 2000
+shot web_menu
+click 160 112
+wait 6000
+shot aim_home
+click 278 275
+wait 5000
+shot aim_sort
+click 228 258
+wait 6000
+shot aim_index
+click 160 160
+wait 6000
+shot aim_gus
+click 380 409
+wait 8000
+shot aim_conference
+click 434 193
+wait 3000
+click 60 144
+wait 4000
+shot files
+click 60 176
+wait 4000
+shot history
+click 60 208
+wait 4000
+shot personnel
+click 60 255
+wait 4000
+shot finances
+quit

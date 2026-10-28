@@ -235,7 +235,12 @@ extern BOOLEAN FlatRoofAboveGridNo( INT32 iMapIndex );
 BOOLEAN ExecuteOverhead( );
 BOOLEAN ResetAllAnimationCache(  );
 
+#ifdef JA2_PPC
+// The definition takes a UINT8, which does not promote to match "()".
+void EndTurn( UINT8 ubNextTeam );
+#else
 void EndTurn( );
+#endif
 void StartPlayerTeamTurn( BOOLEAN fDoBattleSnd, BOOLEAN fEnteringCombatMode );
 void EndTacticalDemo( );
 

@@ -87,6 +87,7 @@ set(JA2_GAME_SOURCES
     "Options Screen.c"
     MessageBoxScreen.c
     "Fade Screen.c"
+    HelpScreen.c
     Utils/Cinematics.c
     Utils/Cursors.c
     "Utils/Encrypted File.c"
@@ -105,8 +106,92 @@ set(JA2_GAME_SOURCES
     "Utils/Timer Control.c"
     Utils/Utilities.c
     Utils/WordWrap.c
+    Utils/message.c
+    "Utils/Event Pump.c"
+    Laptop/AimArchives.c
+    Laptop/AimFacialIndex.c
+    Laptop/AimHistory.c
+    Laptop/AimLinks.c
+    Laptop/AimMembers.c
+    Laptop/AimPolicies.c
+    Laptop/AimSort.c
+    Laptop/BobbyR.c
+    Laptop/BobbyRAmmo.c
+    Laptop/BobbyRArmour.c
+    Laptop/BobbyRGuns.c
+    Laptop/BobbyRMailOrder.c
+    Laptop/BobbyRMisc.c
+    Laptop/BobbyRShipments.c
+    Laptop/BobbyRUsed.c
+    Laptop/BrokenLink.c
+    Laptop/CharProfile.c
+    Laptop/GunEmporium.c
+    "Laptop/IMP AboutUs.c"
+    "Laptop/IMP Attribute Entrance.c"
+    "Laptop/IMP Attribute Finish.c"
+    "Laptop/IMP Attribute Selection.c"
+    "Laptop/IMP Begin Screen.c"
+    "Laptop/IMP Compile Character.c"
+    "Laptop/IMP Confirm.c"
+    "Laptop/IMP Finish.c"
+    "Laptop/IMP HomePage.c"
+    "Laptop/IMP MainPage.c"
+    "Laptop/IMP Personality Entrance.c"
+    "Laptop/IMP Personality Finish.c"
+    "Laptop/IMP Personality Quiz.c"
+    "Laptop/IMP Portraits.c"
+    "Laptop/IMP Text System.c"
+    "Laptop/IMP Voices.c"
+    Laptop/IMPVideoObjects.c
+    "Laptop/Store Inventory.c"
+    Laptop/aim.c
+    Laptop/email.c
+    Laptop/files.c
+    Laptop/finances.c
+    "Laptop/florist Cards.c"
+    "Laptop/florist Gallery.c"
+    "Laptop/florist Order Form.c"
+    Laptop/florist.c
+    Laptop/funeral.c
+    Laptop/history.c
+    "Laptop/insurance Comments.c"
+    "Laptop/insurance Contract.c"
+    "Laptop/insurance Info.c"
+    Laptop/insurance.c
+    Laptop/laptop.c
+    "Laptop/mercs Account.c"
+    "Laptop/mercs Files.c"
+    "Laptop/mercs No Account.c"
+    Laptop/mercs.c
+    Laptop/personnel.c
+    Laptop/sirtech.c
+    "Strategic/Game Clock.c"
+    "Strategic/Game Events.c"
+    "Strategic/Game Event Hook.c"
+    "Strategic/Game Init.c"
+    Strategic/Quests.c
+    "Strategic/Strategic Status.c"
+    "Strategic/Strategic Mines.c"
+    "Strategic/Campaign Init.c"
+    Strategic/strategic.c
+    "Strategic/Hourly Update.c"
+    Strategic/strategicmap.c
+    "Strategic/Strategic Turns.c"
+    "Tactical/Soldier Profile.c"
+    "Tactical/Merc Hiring.c"
+    Tactical/Items.c
+    Tactical/Weapons.c
+    Tactical/ArmsDealerInvInit.c
+    Tactical/Faces.c
+    "Tactical/Dialogue Control.c"
+    "Tactical/Arms Dealer Init.c"
+    "Tactical/Tactical Save.c"
+    Tactical/Overhead.c
+    "Tactical/Interface Items.c"
+    Tactical/Interface.c
     "TileEngine/Render Dirty.c"
     TileEngine/sysutil.c
+    TileEngine/environment.c
     # Stand-ins for the original modules not ported yet.
     ja2_ppc_unported.c
 )

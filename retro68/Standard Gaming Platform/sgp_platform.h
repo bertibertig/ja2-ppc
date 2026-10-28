@@ -27,6 +27,13 @@ void SGPSrand(unsigned int seed);
 #define rand SGPRand
 #define srand SGPSrand
 
+/* MSVC's qsort(). It is not stable, and the game sorts records with equal
+ * keys (AIM mercs by price, Bobby Ray items), so the order of equal
+ * elements must come from the same algorithm as on Windows. */
+void SGPQsort(void *base, size_t count, size_t width,
+              int (*compare)(const void *, const void *));
+#define qsort SGPQsort
+
 /* MSVC's min/max helpers. */
 #ifndef __min
 #define __min( a, b ) ( ( a ) < ( b ) ? ( a ) : ( b ) )

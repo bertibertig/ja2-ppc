@@ -16,15 +16,29 @@ Sorted by priority. Evidence in brackets; details in findings.md.
 
 ## Phase 3: laptop
 
-- [ ] Port `Laptop/*.c` (57 files) and the strategic pieces they need:
-      `Strategic/Game Init.c` (`InitNewGame`), `Game Clock.c`,
-      `Game Events.c`/`Game Event Hook.c`, `Tactical/Soldier Profile.c`
-      (`LoadMercProfiles`, byte-swapped `prof.dat`), `Laptop/finances.c`,
-      e-mail, files, history.
-- [ ] Byte-swap every laptop data load (e-mail text, AIM/MERC data,
-      profiles); wide text from `.edt` files via the existing helpers.
-- [ ] Remove the matching groups from `ja2_ppc_unported.c`.
-- [ ] Autotest: new game → laptop → e-mail → AIM; compare with winref.
+- [x] Laptop files and the strategic/tactical files a new game needs
+      (list in AGENTS.md "Laptop layer"); `prof.dat` and AIM bios swapped.
+- [x] Autotest `tests/autotest/phase3-laptop.txt` (new game, help, mail,
+      web, AIM index and merc page, video conference, files, history,
+      personnel, finances): passes in QEMU; seven screens match the
+      Windows reference at 100 %.
+- [ ] **Run `phase3-laptop.txt` on the PowerBook** (tested in QEMU and
+      on the host only; the PowerBook was off).
+- [ ] **Hiring**: AIM/MERC contracts reach `TacticalCreateSoldier`
+      (`Tactical/Soldier Create.c`, stand-in) and `Soldier Add.c`; port
+      them (they pull in soldier animation data) so a hire completes and
+      the arrival e-mail, finances and personnel entries appear.
+- [ ] Walk the remaining sites against winref: MERC (after Speck's mail,
+      day 2-3), Bobby Ray (bookmark after a hire), IMP (questionnaire,
+      portraits, voices, `IMP.dat` via `SwapMercProfileLE`), funeral,
+      florist, insurance, broken link; e-mail with attachments/pages.
+- [ ] Time passing in the laptop: hourly/daily events (`Hourly Update.c`,
+      `Strategic Event Handler.c` stand-in), Speck's e-mail on day 2-3.
+- [ ] Review generated stand-ins whose `0` result means something on the
+      laptop paths (e.g. `WhoIsThere2` should be `NOBODY`).
+- [ ] Laptop temp files (`finances.dat`, `history.dat`, `files.dat`) are
+      native-order on the Mac; swap them when Windows save games are
+      supported (Phase 6), together with `IMP.dat`.
 
 ## Sound
 
@@ -48,7 +62,7 @@ Sorted by priority. Evidence in brackets; details in findings.md.
 
 ## Graphics
 
-- [ ] 75 blitters still log "not ported yet" (Z-buffer, tactical,
+- [ ] 74 blitters still log "not ported yet" (Z-buffer, tactical,
       8-bit destination). Port each when its first caller arrives
       (Phase 4), against the assembly.
 - [ ] `Compression.c` is a stub (no STI uses zlib so far); revisit if a

@@ -153,8 +153,16 @@ void LineDraw( BOOL fClip, int XStart, int YStart, int XEnd, int YEnd, short Col
 	int Temp, AdjUp, AdjDown, ErrorTerm, XAdvance, XDelta, YDelta;
 	int WholeStep, InitialPixelCount, FinalPixelCount, i, RunLength;
 	int ScreenWidth=giImageWidth/2;
+#ifdef JA2_PPC
+	// The pixel is written as two bytes; take them in memory order, so
+	// the 16-bit colour also lands right on big-endian PPC.
+	UINT16 usPixel = (UINT16)Color;
+	char col1 = ( (char *)&usPixel )[ 0 ];
+	char col2 = ( (char *)&usPixel )[ 1 ];
+#else
 	char col2 = Color>>8;
 	char col1 = Color & 0x00FF;
+#endif
 
 	if ( fClip )
 	{
@@ -353,8 +361,16 @@ void LineDraw( BOOL fClip, int XStart, int YStart, int XEnd, int YEnd, short Col
 //Draws a pixel in the specified color
 void PixelDraw( BOOLEAN fClip, INT32 xp, INT32 yp, INT16 sColor, INT8 *pScreen )
 {
+#ifdef JA2_PPC
+	// The pixel is written as two bytes; take them in memory order, so
+	// the 16-bit colour also lands right on big-endian PPC.
+	UINT16 usPixel = (UINT16)sColor;
+	INT8 col1 = ( (INT8 *)&usPixel )[ 0 ];
+	INT8 col2 = ( (INT8 *)&usPixel )[ 1 ];
+#else
 	INT8 col2 = sColor >> 8;
 	INT8 col1 = sColor & 0x00ff;
+#endif
 
 	if ( fClip )
 	{
@@ -376,8 +392,16 @@ void DrawHorizontalRun(char **ScreenPtr, int XAdvance,
 {
 	int i;
 	char *WorkingScreenPtr = *ScreenPtr;
+#ifdef JA2_PPC
+	// The pixel is written as two bytes; take them in memory order, so
+	// the 16-bit colour also lands right on big-endian PPC.
+	UINT16 usPixel = (UINT16)Color;
+	char col1 = ( (char *)&usPixel )[ 0 ];
+	char col2 = ( (char *)&usPixel )[ 1 ];
+#else
 	char col2 = Color>>8;
 	char col1 = Color & 0x00FF;
+#endif
 
 	for (i=0; i<RunLength; i++)
 	{
@@ -397,8 +421,16 @@ void DrawVerticalRun(char **ScreenPtr, int XAdvance,
 {
 	int i;
 	char *WorkingScreenPtr = *ScreenPtr;
+#ifdef JA2_PPC
+	// The pixel is written as two bytes; take them in memory order, so
+	// the 16-bit colour also lands right on big-endian PPC.
+	UINT16 usPixel = (UINT16)Color;
+	char col1 = ( (char *)&usPixel )[ 0 ];
+	char col2 = ( (char *)&usPixel )[ 1 ];
+#else
 	char col2 = Color>>8;
 	char col1 = Color & 0x00FF;
+#endif
 
 	for (i=0; i<RunLength; i++)
 	{

@@ -41,7 +41,7 @@ Details: `../AGENTS.md`, "Port Architecture".
 | 0 | Toolchain (Retro68 GCC 16.1), SDL fork patches, autotest, profiler, emulators, Windows reference | done |
 | 1 | SGP core (files, SLF libraries, containers, random, timer, debug) and video (STCI/PCX/TGA, video objects/surfaces, software DirectDraw, 2D blitters) | done, accepted on the PowerBook |
 | 2 | Original game loop and screens: splash, main menu, credits, options, game options, message boxes, fades, intro movies; platform layer for input, timers, sound, movies | done, tested in QEMU only (PowerBook was off) |
-| 3 | Laptop: the 57 original `Laptop/*.c` files (e-mail, AIM, MERC, IMP, finances, files, history, Bobby Ray, funeral, insurance, florist) plus what they need from the strategic layer (profiles, game clock, events) | next |
+| 3 | Laptop: the 57 original `Laptop/*.c` files (e-mail, AIM, MERC, IMP, finances, files, history, Bobby Ray, funeral, insurance, florist) plus what they need from the strategic layer (profiles, game clock, events) | in progress: all laptop files run, e-mail/AIM/files/history/personnel/finances checked in QEMU and against Windows; hiring waits for soldier creation (Phase 4 files) |
 | 4 | Tactical: TileEngine (world/map loading, tilesets, render world, lighting), Tactical (soldiers, animations, items, interface), TacticalAI; Z-buffer and remaining blitters | open |
 | 5 | Strategic: map screen, game clock, events, towns, militia, auto-resolve, quests, meanwhile scenes | open |
 | 6 | Save games (all structs swapped; files compatible with Windows saves), load screen | open |
@@ -50,9 +50,9 @@ Details: `../AGENTS.md`, "Port Architecture".
 | 9 | English build, Mac OS 8.6 test on DingusPPC, release packaging | open |
 
 Remaining original code by directory (files / lines):
-Tactical 65 / 158k, Strategic 41 / 102k, Laptop 57 / 63k, Utils 35 / 51k
-(partly ported), TileEngine 36 / 47k (2 ported), Editor 24 / 28k (not
-needed for the game), TacticalAI 14 / 23k.
+Tactical 56 / 118k, Strategic 29 / 89k, Utils 15 / 28k, TileEngine
+33 / 44k, TacticalAI 14 / 23k, Editor 24 / 28k (not needed for the game);
+all Laptop files are ported (2026-10-29).
 
 ## Way of working
 

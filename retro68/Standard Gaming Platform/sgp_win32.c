@@ -56,6 +56,113 @@ void SGPSrand(unsigned int seed)
 }
 
 /* ------------------------------------------------------------------------
+   MSVC runtime qsort() (see sgp_platform.h): quicksort with the middle
+   element as pivot, an explicit stack, and a selection sort for
+   partitions of up to 8 elements, as in the Visual C++ 6 runtime. */
+
+#define SGP_QSORT_CUTOFF 8
+#define SGP_QSORT_STACK 30
+
+static void QsortSwap(char *a, char *b, size_t width)
+{
+    char tmp;
+
+    if (a != b) {
+        while (width--) {
+            tmp = *a;
+            *a++ = *b;
+            *b++ = tmp;
+        }
+    }
+}
+
+static void QsortShort(char *lo, char *hi, size_t width,
+                       int (*compare)(const void *, const void *))
+{
+    char *p, *max;
+
+    while (hi > lo) {
+        max = lo;
+        for (p = lo + width; p <= hi; p += width) {
+            if (compare(p, max) > 0)
+                max = p;
+        }
+        QsortSwap(max, hi, width);
+        hi -= width;
+    }
+}
+
+void SGPQsort(void *base, size_t count, size_t width,
+              int (*compare)(const void *, const void *))
+{
+    char *lo, *hi, *mid, *loguy, *higuy;
+    char *lostk[SGP_QSORT_STACK], *histk[SGP_QSORT_STACK];
+    size_t size;
+    int stkptr;
+
+    if (count < 2 || width == 0)
+        return;
+
+    stkptr = 0;
+    lo = (char *)base;
+    hi = (char *)base + width * (count - 1);
+
+recurse:
+    size = (size_t)(hi - lo) / width + 1;
+    if (size <= SGP_QSORT_CUTOFF) {
+        QsortShort(lo, hi, width, compare);
+    } else {
+        mid = lo + (size / 2) * width;
+        QsortSwap(mid, lo, width);
+
+        loguy = lo;
+        higuy = hi + width;
+        for (;;) {
+            do {
+                loguy += width;
+            } while (loguy <= hi && compare(loguy, lo) <= 0);
+            do {
+                higuy -= width;
+            } while (higuy > lo && compare(higuy, lo) >= 0);
+            if (higuy < loguy)
+                break;
+            QsortSwap(loguy, higuy, width);
+        }
+        QsortSwap(lo, higuy, width);
+
+        /* Recurse into the smaller partition first, stack the larger. */
+        if (higuy - 1 - lo >= hi - loguy) {
+            if (lo + width < higuy) {
+                lostk[stkptr] = lo;
+                histk[stkptr] = higuy - width;
+                ++stkptr;
+            }
+            if (loguy < hi) {
+                lo = loguy;
+                goto recurse;
+            }
+        } else {
+            if (loguy < hi) {
+                lostk[stkptr] = loguy;
+                histk[stkptr] = hi;
+                ++stkptr;
+            }
+            if (lo + width < higuy) {
+                hi = higuy - width;
+                goto recurse;
+            }
+        }
+    }
+
+    --stkptr;
+    if (stkptr >= 0) {
+        lo = lostk[stkptr];
+        hi = histk[stkptr];
+        goto recurse;
+    }
+}
+
+/* ------------------------------------------------------------------------
    Strings */
 
 int _stricmp(const char *left, const char *right)
