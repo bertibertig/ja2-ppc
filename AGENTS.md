@@ -139,8 +139,10 @@ edited.
   frame (RGB555 -> window format), Command-Q quits.
 - `sgp_mss.c`: the Miles 2D API under the original `soundman.c`, on the
   Sound Manager (one reused channel per sample/stream, PCM 8/16-bit;
-  streams read the WAV from the SLF library in 64 KB buffers). 16-bit
-  samples are swapped once at load (`SoundProcessWAVHeader`). IMA ADPCM
+  streams read the WAV from the SLF library in 64 KB buffers). 16-bit PCM
+  is swapped by this layer: a swapped copy per `AIL_set_named_sample_file`
+  (soundman.c's cache hands the same image to every play), in place per
+  stream buffer. IMA ADPCM
   (speech, most battle sounds) is decoded here as Miles did: samples at
   load, streams per buffer (`tools/imatest.c` checks it against FFmpeg).
 - `sgp_smack.c`: the Smacker SDK calls of the original `Cinematics.c` on

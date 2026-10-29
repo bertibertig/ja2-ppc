@@ -205,6 +205,8 @@ static U32 IMADecode(const unsigned char *in, U32 length, U32 blockSize, S32 cha
     return frames;
 }
 
+static void SwapPCM16(unsigned char *data, U32 length);
+
 static int IsIMA(const AILSOUNDINFO *info)
 {
     return info->format == WAVE_FORMAT_IMA_ADPCM && info->bits == 4 &&
@@ -506,7 +508,20 @@ S32 AIL_set_named_sample_file(HSAMPLE S, C8 const *file_type_suffix, void const 
         SetError("unsupported WAV format");
         return 0;
     }
-    S->data = (const unsigned char *)info.data_ptr;
+    if (info.bits == 16) {
+        /* The Sound Manager plays big-endian 16-bit samples. soundman.c
+           hands the same cached image to every play, so convert a copy. */
+        S->decoded = (short *)malloc(info.data_len + 2);
+        if (!S->decoded) {
+            SetError("out of memory");
+            return 0;
+        }
+        memcpy(S->decoded, info.data_ptr, info.data_len);
+        SwapPCM16((unsigned char *)S->decoded, info.data_len);
+        S->data = (const unsigned char *)S->decoded;
+    } else {
+        S->data = (const unsigned char *)info.data_ptr;
+    }
     S->length = info.data_len;
     S->rate = S->playRate = (S32)info.rate;
     S->bits = info.bits;

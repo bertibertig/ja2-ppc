@@ -1,0 +1,34 @@
+# Listening test for button sounds (Sounds.slf, PCM 8 and 16 bit): main
+# menu buttons (BIG SWITCH 03, 16 bit), the options screen's toggles and
+# buttons, and back. Pauses so a person at the Mac can listen.
+timeout 200
+wait 20000
+expect main
+log listen: main menu, Credits
+click 318 397
+wait 5000
+key Escape
+wait 4000
+log listen: main menu, Einstellungen
+click 318 360
+wait 4000
+expect options
+shot listen_options
+log listen: option toggles
+click 272 94
+wait 1500
+click 272 94
+wait 1500
+click 272 132
+wait 1500
+click 272 132
+wait 1500
+log listen: Fertig button
+click 526 450
+wait 4000
+log listen: main menu, Neues Spiel then Abbrechen
+click 318 286
+wait 4000
+click 440 437
+wait 4000
+quit

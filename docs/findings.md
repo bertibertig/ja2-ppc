@@ -204,6 +204,15 @@ laptop texts go through `LoadEncryptedDataFromFile`, which already swaps.
 | Options | 98.4 % | volume sliders (the reference's saved `Ja2.set`) |
 | Credits | 96–99 % | scroll position at capture time |
 
+## Sound byte order (2026-10-29)
+
+- Main-menu button clicks sounded like static on the PowerBook. The swap
+  of 16-bit PCM samples sat in soundman.c's `SoundProcessWAVHeader`, whose
+  only call is commented out in the original; Miles played little-endian
+  data natively, so nothing else converted it. → `sgp_mss.c` swaps a copy
+  in `AIL_set_named_sample_file` (the cache hands out the same image on
+  every play). 8-bit sounds, music streams and IMA speech were correct.
+
 ## Laptop window animation (2026-10-29)
 
 - The title bar that zooms from the program icon to the window

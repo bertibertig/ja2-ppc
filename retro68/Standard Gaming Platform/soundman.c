@@ -18,7 +18,6 @@
 	#include "MemMan.h"
 #ifdef JA2_PPC
 	#include "sgp_mss.h"		// Miles subset on the Sound Manager
-	#include "sgp_endian.h"
 	#include "LibraryDataBase.h"	// DB_EXTRACT_LIBRARY (came with JA2 SGP ALL.H)
 #else
 	#include "mss.h"
@@ -1768,16 +1767,6 @@ AILSOUNDINFO ailInfo;
 
 	pSampleList[uiSample].uiAilWaveFormat=ailInfo.format;
 	pSampleList[uiSample].uiADPCMBlockSize=ailInfo.block_size;
-
-#ifdef JA2_PPC
-	// JA2 PPC: WAV samples are little-endian; the Sound Manager plays
-	// 16-bit samples in the native (big-endian) byte order. Converted once,
-	// right after the sample is loaded into the cache.
-	if( ailInfo.format == WAVE_FORMAT_PCM && ailInfo.bits == 16 )
-	{
-		SGPSwapLE16Array( (UINT16 *)ailInfo.data_ptr, ailInfo.data_len / 2 );
-	}
-#endif
 
 	return(TRUE);
 }
