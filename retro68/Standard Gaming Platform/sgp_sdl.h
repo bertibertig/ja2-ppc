@@ -22,6 +22,9 @@ int SGPPlatformInitialize(void);
 void SGPPlatformFrameBegin(void);
 void SGPPlatformFrameEnd(void);
 
+/* After WinMain returns: writes the profiler CSV (profile builds). */
+void SGPPlatformShutdown(void);
+
 /* Presents the window surface as drawn by the caller (movie playback
    writes it directly), without converting the SGP frame buffer. */
 void SGPPlatformPresentWindowSurface(const char *name);

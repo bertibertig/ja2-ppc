@@ -194,7 +194,11 @@ edited.
   original's software fallback fills rectangles one pixel larger). The
   primary surface is a real flip chain; `Flip` swaps the buffers and hands
   the new front buffer to `gpSGPDDPresent`, which `sgp_sdl.c` draws into
-  the SDL window. `video.c`'s RefreshScreen (dirty regions,
+  the SDL window. Only changed areas are presented: the flip chain records
+  the rectangles BltFast/Blt write (Lock = whole surface; covered ones are
+  dropped, overlapping ones merged, more than 32 fall back to the whole
+  screen) and the present converts and copies this frame's and the
+  previous frame's rectangles (two-buffer chain). `video.c`'s RefreshScreen (dirty regions,
   mouse buffer, restore after flip) is the original full-screen path.
 - Blitters: every x86 `__asm` block in `vobject_blitters.c` is wrapped in
   `#ifdef JA2_PPC`. The C versions use the macros in `sgp_blit_c.h`, which

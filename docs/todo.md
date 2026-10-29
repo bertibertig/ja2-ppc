@@ -74,8 +74,11 @@ Sorted by priority. Evidence in brackets; details in findings.md.
 
 ## Performance (target 604/120)
 
-- [ ] Present only dirty rectangles; today every frame is a full 640x480
-      RGB555 → window blit plus `SDL_UpdateWindowSurface`.
+- [x] Present only dirty rectangles (2026-10-29): laptop on the
+      PowerBook from 16 to ~160 frames/s, program-open animation from
+      ~0.62 s to ~0.2 s (Windows under Wine: ~0.05 s).
+- [ ] Laptop programs take 0.3-0.6 s to load their graphics after the
+      open animation (PowerBook); profile the `decode`/`file` share.
 - [ ] Movies: frames now go through the frame buffer and the normal
       present path (original behaviour); measure on the PowerBook against
       the Phase 1 direct-to-window path (14.4–14.9 fps).

@@ -971,6 +971,7 @@ int SDL_main( int argc, char *argv[] )
 		int iResult = WinMain( (HINSTANCE)1, NULL, "", 1 );
 		FastDebugMsg( "Exiting SDL_main" );
 		DebugLog( "SGP: WinMain returned %d", iResult );
+		SGPPlatformShutdown( );
 		return( iResult );
 	}
 }

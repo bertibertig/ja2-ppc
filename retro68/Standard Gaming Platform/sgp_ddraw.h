@@ -169,9 +169,11 @@ extern "C" {
 #endif
 
 /* Port helpers used by video.c. The primary surface of a flip chain is
-   handed to this hook after every Flip; the Mac shell (ja2_mac.c) sets it
-   to present the pixels in its SDL window. */
-typedef void ( *SGPDDPresentProc )( const UINT16 *pPixels, UINT32 uiPitch, UINT32 uiWidth, UINT32 uiHeight );
+   handed to this hook after every Flip; the platform layer (sgp_sdl.c)
+   sets it to present the pixels in its SDL window. pRects lists the
+   areas that changed since the last present (uiRects of them; none: the
+   picture is unchanged); pRects NULL means the whole surface. */
+typedef void ( *SGPDDPresentProc )( const UINT16 *pPixels, UINT32 uiPitch, UINT32 uiWidth, UINT32 uiHeight, const RECT *pRects, UINT32 uiRects );
 extern SGPDDPresentProc gpSGPDDPresent;
 #define SGPDD_SCREEN_WIDTH 640
 #define SGPDD_SCREEN_HEIGHT 480

@@ -185,6 +185,10 @@ laptop texts go through `LoadEncryptedDataFromFile`, which already swaps.
 | Intro movie, original Cinematics.c on SGP | QEMU | 14.2 fps of 15, no audio drops |
 | Startup to splash | QEMU | ~2.3 s to frame 1, then ~11 s in `InitializeJA2` (item names) |
 | Full present (blit + update) | PowerBook | 11–21 ms + 19–37 ms per frame (Phase 0) |
+| Laptop frame, full present | PowerBook | 61 ms mean (blit 11.4 + present 20.2), 16 fps |
+| Laptop frame, changed rectangles only | PowerBook | 6 ms mean, 164 fps |
+| Laptop program-open animation (18 frames) | PowerBook | 0.61–0.64 s → 0.18–0.26 s |
+| Same animation, GOG 1.12.1 under Wine | Linux host | ~0.05 s (3 frames of a 60 fps capture) |
 
 ## Comparison with Windows (Phase 2)
 
@@ -196,6 +200,21 @@ laptop texts go through `LoadEncryptedDataFromFile`, which already swaps.
 | Game options | 100 % (QEMU) | – |
 | Options | 98.4 % | volume sliders (the reference's saved `Ja2.set`) |
 | Credits | 96–99 % | scroll position at capture time |
+
+## Laptop window animation (2026-10-29)
+
+- The title bar that zooms from the program icon to the window
+  (`DisplayTitleBarMaximizeGraphic`, laptop.c) moves one of 18 steps per
+  game-loop frame, without a timer, on Windows too. Its duration is the
+  frame time: ~0.05 s on a current PC, ~0.6 s on the PowerBook, where every
+  frame converted and copied the full 640x480 picture (~32 of 45 ms).
+  → The software DirectDraw presents only the changed rectangles
+  (`sgp_ddraw.c`, `sgp_sdl.c`); the laptop redraws the same small areas
+  many times per frame, so covered rectangles are dropped and overlapping
+  ones merged, else every animation step overflowed to a full present.
+- The profiler's CSV (`JA2ProfShutdown`) had no caller since Phase 2; it
+  is written by `SGPPlatformShutdown` after `WinMain` returns. The frame
+  history holds 4096 frames.
 
 ## Comparison with Windows (Phase 3)
 

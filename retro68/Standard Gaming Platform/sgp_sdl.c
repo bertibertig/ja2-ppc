@@ -26,7 +26,8 @@ SDL_Window *gWindow;
 extern unsigned char gfProgramIsRunning; /* BOOLEAN */
 extern unsigned int guiCurrentScreen; /* gameloop.c */
 extern void (*gpSGPDDPresent)(const unsigned short *pixels, unsigned int pitch,
-                              unsigned int width, unsigned int height);
+                              unsigned int width, unsigned int height,
+                              const RECT *rects, unsigned int rectCount);
 
 static int gLeftDown;
 static int gRightDown;
@@ -326,11 +327,19 @@ static void PumpEvents(BOOL wait)
 /* ------------------------------------------------------------------ */
 /* Presentation                                                        */
 
+/* The software DirectDraw passes the areas that changed since the last
+   present (rects NULL: all of it); only those are converted and copied to
+   the window. A full 640x480 present costs about 30 ms on the G3/333. */
 static void Present(const unsigned short *pixels, unsigned int pitch, unsigned int width,
-                    unsigned int height)
+                    unsigned int height, const RECT *rects, unsigned int rectCount)
 {
     SDL_Surface *frame, *window;
+    SDL_Rect areas[64];
+    unsigned int index;
+    int count = 0;
 
+    if (rects != NULL && rectCount == 0)
+        return;
     window = SDL_GetWindowSurface(gWindow);
     if (window == NULL) {
         DebugLog("SGP present: SDL_GetWindowSurface failed: %s", SDL_GetError());
@@ -344,11 +353,35 @@ static void Present(const unsigned short *pixels, unsigned int pitch, unsigned i
     }
     /* The only conversion out of RGB555, into the display's format. */
     JA2_PROF_BEGIN(JA2_PROF_BLIT);
-    if (SDL_BlitSurface(frame, NULL, window, NULL) != 0)
-        DebugLog("SGP present: SDL_BlitSurface failed: %s", SDL_GetError());
+    if (rects == NULL || rectCount > sizeof(areas) / sizeof(areas[0])) {
+        if (SDL_BlitSurface(frame, NULL, window, NULL) != 0)
+            DebugLog("SGP present: SDL_BlitSurface failed: %s", SDL_GetError());
+    } else {
+        for (index = 0; index < rectCount; ++index) {
+            SDL_Rect area;
+
+            area.x = (int)rects[index].left;
+            area.y = (int)rects[index].top;
+            area.w = (int)(rects[index].right - rects[index].left);
+            area.h = (int)(rects[index].bottom - rects[index].top);
+            areas[count] = area;
+            if (SDL_BlitSurface(frame, &area, window, &areas[count]) != 0)
+                DebugLog("SGP present: SDL_BlitSurface failed: %s", SDL_GetError());
+            areas[count] = area;
+            ++count;
+        }
+    }
     JA2_PROF_END(JA2_PROF_BLIT);
     SDL_FreeSurface(frame);
-    SGPPlatformPresentWindowSurface("SGP primary surface");
+    JA2_PROF_BEGIN(JA2_PROF_PRESENT);
+    if (count > 0) {
+        if (SDL_UpdateWindowSurfaceRects(gWindow, areas, count) != 0)
+            DebugLog("SGP present: SDL_UpdateWindowSurfaceRects failed: %s", SDL_GetError());
+    } else if (SDL_UpdateWindowSurface(gWindow) != 0) {
+        DebugLog("SGP present: SGP primary surface: SDL_UpdateWindowSurface failed: %s",
+                 SDL_GetError());
+    }
+    JA2_PROF_END(JA2_PROF_PRESENT);
 }
 
 void SGPPlatformPresentWindowSurface(const char *name)
@@ -401,6 +434,11 @@ int SGPPlatformInitialize(void)
 void SGPPlatformFrameBegin(void)
 {
     JA2ProfFrameBegin();
+}
+
+void SGPPlatformShutdown(void)
+{
+    JA2ProfShutdown();
 }
 
 void SGPPlatformFrameEnd(void)

@@ -21,6 +21,14 @@ struct SGPDDClipper
 	BOOLEAN fHasBounds;
 };
 
+/* Presenting only what changed: a flip chain records the rectangles that
+   BltFast/Blt write into its surfaces (Lock counts as the whole surface).
+   After a Flip the window still shows the previous front buffer, while the
+   new front buffer holds the picture of two flips ago plus this frame's
+   writes, so a present needs this frame's rectangles and the previous
+   frame's. More rectangles than fit fall back to the whole screen. */
+#define SGPDD_MAX_DIRTY_RECTS 32
+
 struct SGPDDSurface
 {
 	UINT32 uiWidth;
@@ -35,12 +43,81 @@ struct SGPDDSurface
 	LPDIRECTDRAWCLIPPER pClipper;
 	INT32 iRefCount;
 	struct SGPDDSurface *pAttached;
+	/* Flip chain only: areas written since the last Flip. */
+	RECT DirtyRects[ SGPDD_MAX_DIRTY_RECTS ];
+	UINT32 uiDirtyRects;
+	BOOLEAN fDirtyAll;
 };
 
 static SGPDDObject gDirectDraw;
 const int IID_IDirectDrawSurface2 = 2;
 const int IID_IDirectDraw2 = 1;
 SGPDDPresentProc gpSGPDDPresent;
+
+/* The rectangles presented by the previous Flip (see SGPDD_MAX_DIRTY_RECTS). */
+static RECT gPreviousRects[ SGPDD_MAX_DIRTY_RECTS ];
+static UINT32 guiPreviousRects;
+static BOOLEAN gfPreviousAll = TRUE;
+
+static BOOLEAN IsFlipChain( LPDIRECTDRAWSURFACE2 pSurface )
+{
+	return( ( pSurface->dwCaps & ( DDSCAPS_PRIMARYSURFACE | DDSCAPS_BACKBUFFER ) ) != 0 );
+}
+
+static void AddRect( RECT *pRects, UINT32 *puiRects, BOOLEAN *pfAll, LONG lLeft, LONG lTop, LONG lRight, LONG lBottom )
+{
+	UINT32 uiIndex;
+
+	if( *pfAll )
+	{
+		return;
+	}
+	for( uiIndex = 0; uiIndex < *puiRects; uiIndex++ )
+	{
+		RECT *pRect = &pRects[ uiIndex ];
+
+		/* Already covered (the laptop redraws the same areas many times a
+		   frame), or overlapping: grow the existing rectangle. */
+		if( lLeft >= pRect->left && lTop >= pRect->top && lRight <= pRect->right && lBottom <= pRect->bottom )
+		{
+			return;
+		}
+		if( lLeft < pRect->right && lRight > pRect->left && lTop < pRect->bottom && lBottom > pRect->top )
+		{
+			if( lLeft < pRect->left ) pRect->left = lLeft;
+			if( lTop < pRect->top ) pRect->top = lTop;
+			if( lRight > pRect->right ) pRect->right = lRight;
+			if( lBottom > pRect->bottom ) pRect->bottom = lBottom;
+			return;
+		}
+	}
+	if( *puiRects == SGPDD_MAX_DIRTY_RECTS )
+	{
+		*pfAll = TRUE;
+		return;
+	}
+	pRects[ *puiRects ].left = lLeft;
+	pRects[ *puiRects ].top = lTop;
+	pRects[ *puiRects ].right = lRight;
+	pRects[ *puiRects ].bottom = lBottom;
+	( *puiRects )++;
+}
+
+static void MarkDirty( LPDIRECTDRAWSURFACE2 pSurface, LONG lLeft, LONG lTop, LONG lRight, LONG lBottom )
+{
+	if( !IsFlipChain( pSurface ) )
+	{
+		return;
+	}
+	if( lLeft < 0 ) lLeft = 0;
+	if( lTop < 0 ) lTop = 0;
+	if( lRight > (LONG)pSurface->uiWidth ) lRight = (LONG)pSurface->uiWidth;
+	if( lBottom > (LONG)pSurface->uiHeight ) lBottom = (LONG)pSurface->uiHeight;
+	if( lLeft < lRight && lTop < lBottom )
+	{
+		AddRect( pSurface->DirtyRects, &pSurface->uiDirtyRects, &pSurface->fDirtyAll, lLeft, lTop, lRight, lBottom );
+	}
+}
 
 /* The SGP's pixel format: RGB555 for 16-bit surfaces (see video.c). */
 static void FillPixelFormat( DDPIXELFORMAT *pFormat, UINT32 uiBitDepth )
@@ -207,9 +284,36 @@ HRESULT SGPDDS_Flip( LPDIRECTDRAWSURFACE pSurface, LPDIRECTDRAWSURFACE pOverride
 	pPixels = pSurface->pPixels;
 	pSurface->pPixels = pSurface->pAttached->pPixels;
 	pSurface->pAttached->pPixels = pPixels;
-	if( gpSGPDDPresent )
 	{
-		gpSGPDDPresent( (const UINT16 *)pSurface->pPixels, pSurface->uiPitch, pSurface->uiWidth, pSurface->uiHeight );
+		LPDIRECTDRAWSURFACE2 pBack = pSurface->pAttached;
+		BOOLEAN fAll = pBack->fDirtyAll || pSurface->fDirtyAll || gfPreviousAll;
+		RECT Rects[ SGPDD_MAX_DIRTY_RECTS ];
+		UINT32 uiRects = 0;
+		UINT32 uiIndex;
+
+		if( !fAll )
+		{
+			memcpy( Rects, gPreviousRects, guiPreviousRects * sizeof( RECT ) );
+			uiRects = guiPreviousRects;
+			for( uiIndex = 0; uiIndex < pBack->uiDirtyRects && !fAll; uiIndex++ )
+			{
+				RECT *pRect = &pBack->DirtyRects[ uiIndex ];
+				AddRect( Rects, &uiRects, &fAll, pRect->left, pRect->top, pRect->right, pRect->bottom );
+			}
+		}
+		if( gpSGPDDPresent )
+		{
+			gpSGPDDPresent( (const UINT16 *)pSurface->pPixels, pSurface->uiPitch, pSurface->uiWidth, pSurface->uiHeight,
+			                fAll ? NULL : Rects, uiRects );
+		}
+		/* This frame's writes went into the buffer now shown. */
+		gfPreviousAll = pBack->fDirtyAll || pSurface->fDirtyAll;
+		guiPreviousRects = pBack->uiDirtyRects;
+		memcpy( gPreviousRects, pBack->DirtyRects, guiPreviousRects * sizeof( RECT ) );
+		pBack->uiDirtyRects = 0;
+		pBack->fDirtyAll = FALSE;
+		pSurface->uiDirtyRects = 0;
+		pSurface->fDirtyAll = FALSE;
 	}
 	return( DD_OK );
 }
@@ -277,6 +381,10 @@ HRESULT SGPDDS_Lock( LPDIRECTDRAWSURFACE2 pSurface, LPRECT pRect, LPDDSURFACEDES
 		return( DDERR_INVALIDPARAMS );
 	}
 	SGPDDS_GetSurfaceDesc( pSurface, pDesc );
+	if( IsFlipChain( pSurface ) )
+	{
+		pSurface->fDirtyAll = TRUE;
+	}
 	pDesc->lpSurface = pSurface->pPixels;
 	if( pRect )
 	{
@@ -419,6 +527,7 @@ HRESULT SGPDDS_BltFast( LPDIRECTDRAWSURFACE2 pDest, DWORD x, DWORD y, LPDIRECTDR
 	{
 		return( DD_OK );
 	}
+	MarkDirty( pDest, iX, iY, iX + ( Src.right - Src.left ), iY + ( Src.bottom - Src.top ) );
 	uiBytes = pSrc->uiBitDepth / 8;
 	fKey = ( dwTrans & DDBLTFAST_SRCCOLORKEY ) && pSrc->fHasSrcColorKey;
 	usKey = (UINT16)pSrc->SrcColorKey.dwColorSpaceLowValue;
@@ -477,6 +586,7 @@ HRESULT SGPDDS_Blt( LPDIRECTDRAWSURFACE2 pDest, LPRECT pDestRect, LPDIRECTDRAWSU
 		Dest.right = (LONG)pDest->uiWidth;
 		Dest.bottom = (LONG)pDest->uiHeight;
 	}
+	MarkDirty( pDest, Dest.left, Dest.top, Dest.right, Dest.bottom );
 	if( dwFlags & DDBLT_COLORFILL )
 	{
 		if( Dest.left < 0 ) Dest.left = 0;

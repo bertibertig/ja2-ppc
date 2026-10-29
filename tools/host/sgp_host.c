@@ -14,6 +14,7 @@
  *                   key <vk>    (vk = Windows virtual-key code) |
  *                   seed <n>    (reseed rand(), as the autotest command)
  *   SGP_HOST_OUT    directory for <name>.ppm (default .)
+ *   SGP_HOST_RECTLOG set: log the rectangles of every present
  */
 
 #include <stdarg.h>
@@ -30,7 +31,8 @@ void SGPSrand(unsigned int seed);
 extern unsigned char gfProgramIsRunning;
 extern unsigned int guiCurrentScreen;
 extern void (*gpSGPDDPresent)(const unsigned short *pixels, unsigned int pitch,
-                              unsigned int width, unsigned int height);
+                              unsigned int width, unsigned int height,
+                              const RECT *rects, unsigned int rectCount);
 
 static unsigned long gFrame;
 static unsigned long gMaxFrames = 600;
@@ -51,14 +53,31 @@ void DebugLog(const char *format, ...)
 /* Autotest/options/profiler entry points the SGP files reference. */
 void JA2AutotestGetMouseState(int *x, int *y) { *x = (int)gMouseX; *y = (int)gMouseY; }
 
-static void Present(const unsigned short *pixels, unsigned int pitch, unsigned int width, unsigned int height)
+/* Copies what the Mac window would get: the changed rectangles only (all
+   of the frame when rects is NULL), so screenshots show missed areas. */
+static void Present(const unsigned short *pixels, unsigned int pitch, unsigned int width, unsigned int height,
+                    const RECT *rects, unsigned int rectCount)
 {
-    unsigned int row;
-    for (row = 0; row < height && row < 480; ++row)
-        memcpy(gLastFrame + row * 640, (const char *)pixels + row * pitch, 2 * (width < 640 ? width : 640));
+    unsigned int row, index;
+    if (getenv("SGP_HOST_RECTLOG")) {
+        if (rects == NULL) DebugLog("present FULL");
+        else for (index = 0; index < rectCount; ++index)
+            DebugLog("present rect %ld,%ld-%ld,%ld", rects[index].left, rects[index].top, rects[index].right, rects[index].bottom);
+    }
+    if (rects == NULL) {
+        for (row = 0; row < height && row < 480; ++row)
+            memcpy(gLastFrame + row * 640, (const char *)pixels + row * pitch, 2 * (width < 640 ? width : 640));
+        return;
+    }
+    for (index = 0; index < rectCount; ++index)
+        for (row = (unsigned int)rects[index].top; row < (unsigned int)rects[index].bottom; ++row)
+            memcpy(gLastFrame + row * 640 + rects[index].left,
+                   (const char *)pixels + row * pitch + 2 * rects[index].left,
+                   2 * (size_t)(rects[index].right - rects[index].left));
 }
 
 void SGPPlatformPresentWindowSurface(const char *name) { (void)name; }
+void SGPPlatformShutdown(void) { }
 
 static void Shot(const char *name)
 {

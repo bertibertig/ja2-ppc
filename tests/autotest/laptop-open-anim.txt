@@ -1,0 +1,32 @@
+# Laptop program-open animation (title bar zooming from the icon to the
+# window, 18 game-loop frames in laptop.c): open and close programs so
+# the Cam Link recording and the frame counter show its duration.
+timeout 300
+wait 20000
+expect main
+click 318 286
+wait 3000
+click 200 437
+wait 2000
+click 278 314
+wait 8000
+key Escape
+waitfor laptop 30000
+wait 3000
+click 549 100
+wait 3000
+click 325 234
+wait 3000
+mark open_files
+click 60 144
+wait 3000
+mark open_history
+click 60 176
+wait 3000
+mark open_finances
+click 60 255
+wait 3000
+mark open_personnel
+click 60 208
+wait 3000
+quit
