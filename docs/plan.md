@@ -36,16 +36,22 @@ Details: `../AGENTS.md`, "Port Architecture".
 
 ## Phases
 
+Order (decided 2026-10-29): Phase 7 (sound) is done right after the
+laptop work of Phase 3, before Phase 4: merc speech in the AIM video
+conference and e-mails needs IMA ADPCM, and tactical is easier to judge
+with its battle sounds. The numbers stay as they are, since findings and
+code comments refer to them.
+
 | Phase | Content | Status |
 |---|---|---|
 | 0 | Toolchain (Retro68 GCC 16.1), SDL fork patches, autotest, profiler, emulators, Windows reference | done |
 | 1 | SGP core (files, SLF libraries, containers, random, timer, debug) and video (STCI/PCX/TGA, video objects/surfaces, software DirectDraw, 2D blitters) | done, accepted on the PowerBook |
 | 2 | Original game loop and screens: splash, main menu, credits, options, game options, message boxes, fades, intro movies; platform layer for input, timers, sound, movies | done, tested in QEMU only (PowerBook was off) |
-| 3 | Laptop: the 57 original `Laptop/*.c` files (e-mail, AIM, MERC, IMP, finances, files, history, Bobby Ray, funeral, insurance, florist) plus what they need from the strategic layer (profiles, game clock, events) | in progress: all laptop files run, e-mail/AIM/files/history/personnel/finances checked in QEMU and against Windows; hiring waits for soldier creation (Phase 4 files) |
+| 3 | Laptop: the 57 original `Laptop/*.c` files (e-mail, AIM, MERC, IMP, finances, files, history, Bobby Ray, funeral, insurance, florist) plus what they need from the strategic layer (profiles, game clock, events) | in progress: laptop runs on the PowerBook, 7 screens identical to Windows, AIM hiring works (soldier creation ported early); other sites and time passing open |
 | 4 | Tactical: TileEngine (world/map loading, tilesets, render world, lighting), Tactical (soldiers, animations, items, interface), TacticalAI; Z-buffer and remaining blitters | open |
 | 5 | Strategic: map screen, game clock, events, towns, militia, auto-resolve, quests, meanwhile scenes | open |
 | 6 | Save games (all structs swapped; files compatible with Windows saves), load screen | open |
-| 7 | Sound complete: IMA ADPCM speech and battle sounds, ambience, 3D/EAX left out (as without a provider on Windows) | open |
+| 7 | Sound complete: IMA ADPCM speech and battle sounds, ambience, 3D/EAX left out (as without a provider on Windows) | **next** (moved ahead of Phase 4, 2026-10-29) |
 | 8 | Performance for the 604/120 target: dirty-rect presentation, startup time, decoding hot paths | open, measure on the PowerBook first |
 | 9 | English build, Mac OS 8.6 test on DingusPPC, release packaging | open |
 

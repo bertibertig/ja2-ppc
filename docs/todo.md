@@ -42,7 +42,7 @@ Sorted by priority. Evidence in brackets; details in findings.md.
       native-order on the Mac; swap them when Windows save games are
       supported (Phase 6), together with `IMP.dat`.
 
-## Sound
+## Sound (Phase 7, next: moved ahead of Phase 4 on 2026-10-29)
 
 - [ ] **IMA ADPCM** (format 0x11) in `sgp_mss.c` for speech and battle
       sounds: `Speech.slf`, `Npc_Speech.slf`, most of `BattleSnds.slf`.
