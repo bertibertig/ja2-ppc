@@ -198,6 +198,8 @@ set(JA2_GAME_SOURCES
     "Tactical/Animation Control.c"
     "Tactical/Animation Data.c"
     Tactical/GAP.C
+    Tactical/SkillCheck.c
+    "Tactical/Drugs And Alcohol.c"
     "TileEngine/Render Dirty.c"
     TileEngine/sysutil.c
     TileEngine/environment.c

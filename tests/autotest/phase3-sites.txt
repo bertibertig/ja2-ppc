@@ -1,0 +1,321 @@
+# Phase 3 sites: AIM links (Bobby Ray, funeral, florist gallery and order
+# form, insurance pages), the BSE/IMP character test from its e-mail to the
+# hired IMP merc, then three days of game time (warp) for Speck's e-mail,
+# the BSE results and the M.E.R.C. site. Coordinates match winref.
+timeout 600
+wait 20000
+expect main
+click 318 286
+wait 3000
+click 200 437
+wait 2000
+click 278 314
+wait 8000
+seed 1
+key Escape
+waitfor laptop 30000
+wait 3000
+click 549 100
+wait 3000
+click 325 234
+wait 3000
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 445 370
+wait 5000
+shot s_links
+click 360 170
+wait 6000
+shot s_bobby
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 445 370
+wait 5000
+click 360 265
+wait 6000
+shot s_funeral
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 445 370
+wait 5000
+click 360 265
+wait 6000
+click 192 400
+wait 6000
+shot s_florist
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 445 370
+wait 5000
+click 360 265
+wait 6000
+click 192 400
+wait 6000
+click 356 420
+wait 6000
+shot s_gallery
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 445 370
+wait 5000
+click 360 265
+wait 6000
+click 192 400
+wait 6000
+click 356 420
+wait 6000
+click 155 165
+wait 6000
+shot s_order
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 445 370
+wait 5000
+click 360 357
+wait 6000
+shot s_ins
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 445 370
+wait 5000
+click 360 357
+wait 6000
+click 253 416
+wait 6000
+shot s_ins_comments
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 445 370
+wait 5000
+click 360 357
+wait 6000
+click 389 416
+wait 6000
+shot s_ins_info
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 445 370
+wait 5000
+click 360 357
+wait 6000
+click 537 416
+wait 6000
+shot s_ins_contract
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 445 370
+wait 5000
+click 600 40
+wait 2000
+wait 1000
+click 60 80
+wait 5000
+click 300 178
+wait 4000
+click 557 403
+wait 4000
+click 60 112
+wait 2000
+click 160 130
+wait 8000
+key X
+wait 100
+key E
+wait 100
+key P
+wait 100
+key 6
+wait 100
+key 2
+wait 100
+key 4
+wait 600
+key Return
+wait 5900
+click 393 247
+wait 5000
+click 420 190
+wait 500
+key T
+wait 100
+key E
+wait 100
+key S
+wait 100
+key T
+wait 200
+click 350 251
+wait 500
+key T
+wait 100
+key E
+wait 100
+key S
+wait 100
+key T
+wait 200
+click 317 310
+wait 1000
+shot impform
+wait 1000
+click 365 387
+wait 5000
+shot impmain2
+wait 1000
+click 180 335
+wait 5000
+click 365 387
+wait 5000
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 4900
+shot quizdone
+wait 2000
+click 268 297
+wait 5000
+click 364 297
+wait 5000
+click 300 335
+wait 6000
+click 365 387
+wait 6000
+click 540 152
+wait 600
+click 540 152
+wait 600
+click 540 152
+wait 2800
+click 365 387
+wait 6000
+click 360 253
+wait 6000
+click 420 335
+wait 6000
+click 365 403
+wait 5000
+click 540 335
+wait 6000
+click 365 403
+wait 5000
+shot s_imp_main4
+click 365 187
+wait 5000
+shot s_imp_confirm
+click 365 325
+wait 5000
+click 600 40
+wait 2000
+click 60 208
+wait 4000
+shot s_imp_pers
+wait 1000
+click 600 40
+wait 2000
+warp 4320
+wait 2000
+click 325 234
+wait 2000
+click 60 80
+wait 4000
+click 561 103
+wait 2000
+shot s_mail_day4
+click 300 197
+wait 4000
+shot s_speck
+click 561 103
+wait 2000
+click 300 216
+wait 4000
+shot s_bse_results
+click 561 103
+wait 2000
+click 600 40
+wait 2000
+click 60 112
+wait 2000
+click 160 148
+wait 12000
+shot s_merc
+quit

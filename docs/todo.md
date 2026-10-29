@@ -30,6 +30,14 @@ Sorted by priority. Evidence in brackets; details in findings.md.
 - [ ] After a hire: arrival (`EVENT_DELAYED_HIRING_OF_MERC`), the
       leaving-the-laptop path into the map screen (Phase 5 stand-in),
       MERC hiring after Speck's e-mail, insurance contract.
+- [x] Sites on the host and the PowerBook vs. winref (2026-10-29): AIM
+      links, Bobby Ray ("In Arbeit" until Drassen airport, Phase 5),
+      funeral, florist gallery/order, insurance pages 99.4-100 %; BSE/IMP
+      test 16 screens 100 % on the host (skills are random); MERC, Speck and
+      BSE-results e-mails via `warp`. IMP.dat now little-endian.
+- [ ] **IMP part of `phase3-sites.txt` on the PowerBook** matches only
+      36 % (title area differs from impform on): look at `.hw-out/sites`
+      shots; probably the script drifts (timing), not the game.
 - [ ] Walk the remaining sites against winref: MERC (after Speck's mail,
       day 2-3), Bobby Ray (bookmark after a hire), IMP (questionnaire,
       portraits, voices, `IMP.dat` via `SwapMercProfileLE`), funeral,

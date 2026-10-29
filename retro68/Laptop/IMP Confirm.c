@@ -32,6 +32,9 @@
 	#include "LaptopSave.h"
 	#include "strategic.h"
 #endif
+#ifdef JA2_PPC
+#include "sgp_endian.h"
+#endif
 
 #define IMP_MERC_FILE "IMP.dat"
 
@@ -570,6 +573,25 @@ void WriteOutCurrentImpCharacter( INT32 iProfileId )
 	// open the file for writing
 	hFile = FileOpen(IMP_MERC_FILE, FILE_ACCESS_WRITE | FILE_CREATE_ALWAYS, FALSE);
 
+#ifdef JA2_PPC
+	// IMP.dat is exchanged with the Windows game: write it little-endian.
+	{
+		MERCPROFILESTRUCT Profile = gMercProfiles[ iProfileId ];
+		INT32 iId = iProfileId;
+		INT32 iPortrait = iPortraitNumber;
+
+		SGP_SWAP_LE32( iId );
+		SGP_SWAP_LE32( iPortrait );
+		SwapMercProfileLE( &Profile );
+		if( !FileWrite( hFile, &iId, sizeof( INT32 ), &uiBytesWritten ) ||
+		    !FileWrite( hFile, &iPortrait, sizeof( INT32 ), &uiBytesWritten ) ||
+		    !FileWrite( hFile, &Profile, sizeof( MERCPROFILESTRUCT ), &uiBytesWritten ) )
+		{
+			FileClose( hFile );
+			return;
+		}
+	}
+#else
 	// write out the profile id
 	if (!FileWrite(hFile, &iProfileId, sizeof( INT32 ), &uiBytesWritten))
 	{
@@ -587,6 +609,7 @@ void WriteOutCurrentImpCharacter( INT32 iProfileId )
 	{
 		return;
 	}
+#endif
 
 	// close file
 	FileClose(hFile);
@@ -620,12 +643,20 @@ void LoadInCurrentImpCharacter( void )
 	{
 		return;
 	}
+#ifdef JA2_PPC
+	// IMP.dat is little-endian (exchanged with the Windows game).
+	SGP_SWAP_LE32( iProfileId );
+	SGP_SWAP_LE32( iPortraitNumber );
+#endif
 
 	// read in the profile
 	if (!FileRead(hFile, &gMercProfiles[ iProfileId ] ,sizeof( MERCPROFILESTRUCT ), &uiBytesRead))
 	{
 		return;
 	}
+#ifdef JA2_PPC
+	SwapMercProfileLE( &gMercProfiles[ iProfileId ] );
+#endif
 
 	// close file
 	FileClose(hFile);

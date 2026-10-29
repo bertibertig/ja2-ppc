@@ -12,7 +12,8 @@
  *   SGP_HOST_SCRIPT "<frame> <command> [args];..." with commands
  *                   shot <name> | move <x> <y> | click <x> <y> [right] |
  *                   key <vk>    (vk = Windows virtual-key code) |
- *                   seed <n>    (reseed rand(), as the autotest command)
+ *                   seed <n>    (reseed rand(), as the autotest command) |
+ *                   warp <min>  (advance the game clock, as the autotest command)
  *   SGP_HOST_OUT    directory for <name>.ppm (default .)
  *   SGP_HOST_RECTLOG set: log the rectangles of every present
  */
@@ -27,6 +28,7 @@
 #include "sgp_win32.h"
 
 void SGPSrand(unsigned int seed);
+void WarpGameTime(unsigned int seconds, unsigned char warpCode);
 
 extern unsigned char gfProgramIsRunning;
 extern unsigned int guiCurrentScreen;
@@ -126,6 +128,10 @@ static void RunScript(void)
                 SGPCallMouseHook(WM_MOUSEMOVE, gMouseX, gMouseY);
                 SGPCallMouseHook(right ? WM_RBUTTONDOWN : WM_LBUTTONDOWN, gMouseX, gMouseY);
                 SGPCallMouseHook(right ? WM_RBUTTONUP : WM_LBUTTONUP, gMouseX, gMouseY);
+            } else if (!strcmp(command, "warp")) {
+                unsigned long minutes = strtoul(a, NULL, 10), done;
+                for (done = 0; done < minutes; done += 15)
+                    WarpGameTime((unsigned int)((minutes - done < 15 ? minutes - done : 15) * 60), 1);
             } else if (!strcmp(command, "seed")) {
                 SGPSrand((unsigned int)strtoul(a, NULL, 10));
             } else if (!strcmp(command, "key")) {

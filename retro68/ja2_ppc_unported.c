@@ -179,7 +179,12 @@ void CreatureNightPlanning() { NOT_PORTED( "CreatureNightPlanning", "Strategic/C
 void DecayCreatures() { NOT_PORTED( "DecayCreatures", "Strategic/Creature Spreading.c" ); }
 void DeleteCreatureDirectives() { NOT_PORTED( "DeleteCreatureDirectives", "Strategic/Creature Spreading.c" ); }
 void ForceCreaturesToAvoidMineTemporarily( UINT8 ubMineIndex ) { NOT_PORTED( "ForceCreaturesToAvoidMineTemporarily", "Strategic/Creature Spreading.c" ); }
-BOOLEAN MineClearOfMonsters( UINT8 ubMineIndex ) { NOT_PORTED( "MineClearOfMonsters", "Strategic/Creature Spreading.c" ); return( 0 ); }
+
+// No creature quest runs until the strategic layer starts it: every mine
+// is clear, as at the start of the original (else Enrico's creature mail
+// arrives on day 1).
+BOOLEAN MineClearOfMonsters( UINT8 ubMineIndex ) { NOT_PORTED( "MineClearOfMonsters", "Strategic/Creature Spreading.c" ); return( TRUE ); }
+
 void SpreadCreatures() { NOT_PORTED( "SpreadCreatures", "Strategic/Creature Spreading.c" ); }
 BOOLEAN GetWarpOutOfMineCodes( INT16 *psSectorX, INT16 *psSectorY, INT8 *pbSectorZ, INT16 *psInsertionGridNo ) { NOT_PORTED( "GetWarpOutOfMineCodes", "Strategic/Creature Spreading.c" ); return( 0 ); }
 UINT8 gubNumCreaturesAttackingTown = 0;
@@ -1209,14 +1214,6 @@ INT8 GetCivType( SOLDIERTYPE *pCiv ) { NOT_PORTED( "GetCivType", "Tactical/Civ Q
 void StartCivQuote( SOLDIERTYPE *pCiv ) { NOT_PORTED( "StartCivQuote", "Tactical/Civ Quotes.c" ); }
 
 // ---------------------------------------------------------------------------
-// Tactical/Drugs And Alcohol.c
-
-INT8 GetDrunkLevel( SOLDIERTYPE *pSoldier ) { NOT_PORTED( "GetDrunkLevel", "Tactical/Drugs And Alcohol.c" ); return( 0 ); }
-INT8 GetDrugEffect( SOLDIERTYPE *pSoldier, UINT8 ubDrugType ) { NOT_PORTED( "GetDrugEffect", "Tactical/Drugs And Alcohol.c" ); return( 0 ); }
-void HandleAPEffectDueToDrugs( SOLDIERTYPE *pSoldier, UINT8 *pubPoints ) { NOT_PORTED( "HandleAPEffectDueToDrugs", "Tactical/Drugs And Alcohol.c" ); }
-void HandleEndTurnDrugAdjustments( SOLDIERTYPE *pSoldier ) { NOT_PORTED( "HandleEndTurnDrugAdjustments", "Tactical/Drugs And Alcohol.c" ); }
-
-// ---------------------------------------------------------------------------
 // Tactical/End Game.c
 
 void HandleDoneLastEndGameQuote( ) { NOT_PORTED( "HandleDoneLastEndGameQuote", "Tactical/End Game.c" ); }
@@ -1487,6 +1484,7 @@ void DecayTacticalMoraleModifiers( void ) { NOT_PORTED( "DecayTacticalMoraleModi
 INT8 GetMoraleModifier( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "GetMoraleModifier", "Tactical/Morale.c" ); return( 0 ); }
 void HourlyMoraleUpdate( void ) { NOT_PORTED( "HourlyMoraleUpdate", "Tactical/Morale.c" ); }
 void HandleMoraleEvent( SOLDIERTYPE *pSoldier, INT8 bMoraleEvent, INT16 sMapX, INT16 sMapY, INT8 bMapZ ) { NOT_PORTED( "HandleMoraleEvent", "Tactical/Morale.c" ); }
+void RefreshSoldierMorale( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "RefreshSoldierMorale", "Tactical/Morale.c" ); }
 
 // ---------------------------------------------------------------------------
 // Tactical/PATHAI.C
@@ -1653,23 +1651,6 @@ OBJECTTYPE	*pShopKeeperItemDescObject=NULL;
 void RestrictSkiMouseCursor() { NOT_PORTED( "RestrictSkiMouseCursor", "Tactical/ShopKeeper Interface.c" ); }
 void SetSkiCursor( UINT16 usCursor ) { NOT_PORTED( "SetSkiCursor", "Tactical/ShopKeeper Interface.c" ); }
 void StartSKIDescriptionBox( void ) { NOT_PORTED( "StartSKIDescriptionBox", "Tactical/ShopKeeper Interface.c" ); }
-
-// ---------------------------------------------------------------------------
-// Tactical/SkillCheck.c
-
-INT8 EffectiveAgility( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "EffectiveAgility", "Tactical/SkillCheck.c" ); return( 0 ); }
-INT8 EffectiveDexterity( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "EffectiveDexterity", "Tactical/SkillCheck.c" ); return( 0 ); }
-INT8 EffectiveExpLevel( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "EffectiveExpLevel", "Tactical/SkillCheck.c" ); return( 0 ); }
-INT8 EffectiveMarksmanship( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "EffectiveMarksmanship", "Tactical/SkillCheck.c" ); return( 0 ); }
-INT8 EffectiveStrength( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "EffectiveStrength", "Tactical/SkillCheck.c" ); return( 0 ); }
-INT8 EffectiveWisdom( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "EffectiveWisdom", "Tactical/SkillCheck.c" ); return( 0 ); }
-INT32 GetSkillCheckPenaltyForFatigue( SOLDIERTYPE *pSoldier, INT32 iSkill ) { NOT_PORTED( "GetSkillCheckPenaltyForFatigue", "Tactical/SkillCheck.c" ); return( 0 ); }
-INT32 SkillCheck( SOLDIERTYPE * pSoldier, INT8 bReason, INT8 bChanceMod ) { NOT_PORTED( "SkillCheck", "Tactical/SkillCheck.c" ); return( 0 ); }
-INT8 EffectiveExplosive( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "EffectiveExplosive", "Tactical/SkillCheck.c" ); return( 0 ); }
-INT8 EffectiveLeadership( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "EffectiveLeadership", "Tactical/SkillCheck.c" ); return( 0 ); }
-INT8 EffectiveMechanical( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "EffectiveMechanical", "Tactical/SkillCheck.c" ); return( 0 ); }
-INT8 EffectiveMedical( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "EffectiveMedical", "Tactical/SkillCheck.c" ); return( 0 ); }
-void ReducePointsForFatigue( SOLDIERTYPE *pSoldier, UINT16 *pusPoints ) { NOT_PORTED( "ReducePointsForFatigue", "Tactical/SkillCheck.c" ); }
 
 // ---------------------------------------------------------------------------
 // Tactical/Soldier Ani.c

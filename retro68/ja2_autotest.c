@@ -12,6 +12,8 @@
 
 /* The MSVC rand() of the port (sgp_win32.c). */
 void SGPSrand(unsigned int seed);
+/* Strategic/Game Clock.c; 1 = WARPTIME_PROCESS_EVENTS_NORMALLY. */
+void WarpGameTime(unsigned int seconds, unsigned char warpCode);
 
 /*
  * Script format, one command per line, '#' starts a comment:
@@ -31,6 +33,9 @@ void SGPSrand(unsigned int seed);
  *   seed <n>             reseed the game's rand() (MSVC generator), so the
  *                        random parts of what follows (e.g. which AIM
  *                        mercs start on assignment) repeat every run
+ *   warp <minutes>       advance the game clock in 15-minute steps with
+ *                        the original WarpGameTime, processing the events
+ *                        due (time only passes on the unported map screen)
  *   timeout <s>          watchdog, quits with result=timeout (default 600)
  *   quit                 end the test and quit the game
  *
@@ -38,7 +43,7 @@ void SGPSrand(unsigned int seed);
  * next command. The end of the script behaves like "quit".
  */
 
-#define AUTOTEST_MAX_LINES 256
+#define AUTOTEST_MAX_LINES 1024
 #define AUTOTEST_LINE_LENGTH 96
 #define AUTOTEST_LOG_NAME "JA2AUTOTEST.log"
 
@@ -162,6 +167,10 @@ void JA2AutotestInit(void)
             continue;
         }
         strcpy(gLines[gLineCount++], text);
+    }
+    if (gLineCount == AUTOTEST_MAX_LINES && fgets(line, sizeof(line), file) != NULL) {
+        ++gFailures;
+        AutotestLog("FAIL script has more than %d commands; the rest is ignored", AUTOTEST_MAX_LINES);
     }
     fclose(file);
     gActive = 1;
@@ -362,6 +371,13 @@ static Boolean RunCommand(char *line)
     }
     if (strcmp(command, "log") == 0) {
         AutotestLog("log %s", argument);
+        return 0;
+    }
+    if (strcmp(command, "warp") == 0) {
+        unsigned long minutes = strtoul(argument, NULL, 10), done;
+        for (done = 0; done < minutes; done += 15)
+            WarpGameTime((unsigned int)((minutes - done < 15 ? minutes - done : 15) * 60), 1);
+        AutotestLog("warp %lu minutes", minutes);
         return 0;
     }
     if (strcmp(command, "seed") == 0) {
