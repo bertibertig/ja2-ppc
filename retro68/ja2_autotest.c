@@ -10,6 +10,9 @@
 #include <stdlib.h>
 #include <string.h>
 
+/* The MSVC rand() of the port (sgp_win32.c). */
+void SGPSrand(unsigned int seed);
+
 /*
  * Script format, one command per line, '#' starts a comment:
  *
@@ -25,6 +28,9 @@
  *   waitfor <screen> <ms> pause until that screen shows; fail after ms
  *   mark <label>         profiler marker (profile builds) + log line
  *   log <text>           log line
+ *   seed <n>             reseed the game's rand() (MSVC generator), so the
+ *                        random parts of what follows (e.g. which AIM
+ *                        mercs start on assignment) repeat every run
  *   timeout <s>          watchdog, quits with result=timeout (default 600)
  *   quit                 end the test and quit the game
  *
@@ -356,6 +362,11 @@ static Boolean RunCommand(char *line)
     }
     if (strcmp(command, "log") == 0) {
         AutotestLog("log %s", argument);
+        return 0;
+    }
+    if (strcmp(command, "seed") == 0) {
+        SGPSrand((unsigned int)strtoul(argument, NULL, 10));
+        AutotestLog("seed %s", argument);
         return 0;
     }
     if (strcmp(command, "timeout") == 0) {

@@ -1,0 +1,53 @@
+# Phase 3: hire Gus Tarballs through AIM for one day with his gear, then
+# check personnel and finances. "seed 1" right before the intro is skipped
+# makes InitNewGame's random roll leave Gus available (about 40 % of new
+# games send him on assignment, as on Windows).
+timeout 400
+wait 20000
+expect main
+click 318 286
+wait 3000
+expect difficulty
+click 200 437
+wait 2000
+expect msgbox
+click 278 314
+wait 8000
+expect intro
+seed 1
+key Escape
+waitfor laptop 30000
+wait 3000
+click 549 100
+wait 3000
+click 325 234
+wait 3000
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 278 275
+wait 5000
+click 228 258
+wait 6000
+click 160 160
+wait 6000
+shot hire_gus
+click 380 409
+wait 9000
+shot hire_conference
+click 283 193
+wait 3000
+click 245 161
+wait 2000
+shot hire_contract
+click 307 244
+wait 8000
+shot hire_done
+click 60 208
+wait 4000
+shot hire_personnel
+click 60 255
+wait 4000
+shot hire_finances
+quit

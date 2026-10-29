@@ -22,12 +22,16 @@ Sorted by priority. Evidence in brackets; details in findings.md.
       web, AIM index and merc page, video conference, files, history,
       personnel, finances): passes in QEMU; seven screens match the
       Windows reference at 100 %.
-- [ ] **Run `phase3-laptop.txt` on the PowerBook** (tested in QEMU and
-      on the host only; the PowerBook was off).
-- [ ] **Hiring**: AIM/MERC contracts reach `TacticalCreateSoldier`
-      (`Tactical/Soldier Create.c`, stand-in) and `Soldier Add.c`; port
-      them (they pull in soldier animation data) so a hire completes and
-      the arrival e-mail, finances and personnel entries appear.
+- [x] `phase3-laptop.txt` on the PowerBook: passes; the seven screens
+      match Windows at 100 % (2026-10-29).
+- [x] **Hiring**: Soldier Create/Add/Control, animation data, Assignments
+      and Merc Contract ported; a 1-day AIM hire takes the money and the
+      merc shows in Personnel (in transit). `tests/autotest/phase3-hire.txt`
+      passes on the PowerBook (not compared with Windows: its random
+      rolls cannot be seeded).
+- [ ] After a hire: arrival (`EVENT_DELAYED_HIRING_OF_MERC`), the
+      leaving-the-laptop path into the map screen (Phase 5 stand-in),
+      MERC hiring after Speck's e-mail, insurance contract.
 - [ ] Walk the remaining sites against winref: MERC (after Speck's mail,
       day 2-3), Bobby Ray (bookmark after a hire), IMP (questionnaire,
       portraits, voices, `IMP.dat` via `SwapMercProfileLE`), funeral,

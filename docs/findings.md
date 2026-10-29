@@ -161,12 +161,20 @@ laptop texts go through `LoadEncryptedDataFromFile`, which already swaps.
   (Speck's mail, Bobby Ray restocks, insurance, mines) come from
   `SetupNewStrategicGame` in `strategicmap.c`; with its stand-in the clock
   string stayed empty.
-- Hiring: "Geld überweisen" calls `HireMerc` (Merc Hiring.c), which
-  calls `TacticalCreateSoldier` (Soldier Create.c, Phase 4 stand-in that
-  returns NULL): no money is taken and the conference stays open (host,
-  1-day contract for Gus). The rest of the conference runs as in the
-  original, including "not enough money" for a week with gear and
-  insurance (not yet compared with Windows: Gus was away there).
+- Hiring needs a real soldier: `TacticalCreateSoldier` →
+  `CreateSoldierCommon` → `EVENT_InitNewSoldierAnim` reads the animation
+  profiles (`InitAnimationSystem`) and `CreateSoldierPalettes` the palette
+  replacements (`LoadPaletteData`). With both loaded a 1-day AIM hire for
+  Gus works on the host ($45,000 − $15,320, Personnel shows him in
+  transit).
+- Which AIM mercs start "on assignment" is rolled in `InitNewGame`
+  (`StartSomeMercsOnAssignment`, 5 % per experience level), and the
+  random numbers consumed before it depend on frame timing. A start seed
+  does not make that repeatable; the `seed N` script command right before
+  the intro is skipped does.
+- Host runs started in parallel share the bundle's `Data/Temp`; the
+  laptop's `finances.dat` then collects the deposits of two games ($90,000
+  instead of $45,000). Run host instances one at a time per bundle.
 
 ## Measurements
 

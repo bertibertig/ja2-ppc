@@ -177,6 +177,8 @@ set(JA2_GAME_SOURCES
     "Strategic/Hourly Update.c"
     Strategic/strategicmap.c
     "Strategic/Strategic Turns.c"
+    Strategic/Assignments.c
+    "Strategic/Merc Contract.c"
     "Tactical/Soldier Profile.c"
     "Tactical/Merc Hiring.c"
     Tactical/Items.c
@@ -189,6 +191,12 @@ set(JA2_GAME_SOURCES
     Tactical/Overhead.c
     "Tactical/Interface Items.c"
     Tactical/Interface.c
+    "Tactical/Soldier Create.c"
+    "Tactical/Soldier Add.c"
+    "Tactical/Soldier Control.c"
+    "Tactical/Animation Cache.c"
+    "Tactical/Animation Control.c"
+    "Tactical/Animation Data.c"
     "TileEngine/Render Dirty.c"
     TileEngine/sysutil.c
     TileEngine/environment.c

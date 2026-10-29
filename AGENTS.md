@@ -99,15 +99,24 @@ edited.
   Strategic Status, Strategic Mines, Strategic Turns, `strategic.c`,
   `strategicmap.c`; `Tactical/` Soldier Profile, Merc Hiring, Items,
   Weapons, ArmsDealerInvInit, Arms Dealer Init, Faces, Dialogue Control,
-  Interface, Interface Items, Overhead, Tactical Save; `Utils/message.c`,
+  Interface, Interface Items, Overhead, Tactical Save, and for hiring
+  Soldier Create, Soldier Add, Soldier Control, Animation Data/Control/
+  Cache, `Strategic/` Assignments and Merc Contract; `Utils/message.c`,
   `Event Pump.c`; `TileEngine/environment.c`; `HelpScreen.c`.
 - `InitTacticalEngine` (Overhead.c) runs only the ported steps under
   JA2_PPC: dirty rects, `InitializeTacticalInterface` (interface graphics;
-  the laptop shows item pictures), game video objects and `InitOverhead`
-  (soldier and team tables).
+  the laptop shows item pictures), game video objects, `LoadPaletteData`
+  and `InitOverhead` (soldier and team tables). `InitAnimationSystem`
+  loads the animation tables but skips the `.jsd` structure files until
+  `TileEngine/structure.c` is ported (Phase 4).
 - `prof.dat` records are swapped by `SwapMercProfileLE` (Soldier
   Profile.c, 716 bytes, size-asserted); reuse it for `IMP.dat` and save
   games. AIM bios are wide text, swapped at the load in `AimMembers.c`.
+  Also swapped: `ja2pal.dat` counts (Soldier Control.c), `ja2bin.dat`
+  (Animation Control.c), `ANIMPROF.DAT` tile flags (Animation Data.c).
+- Tests that depend on the game's random rolls reseed `rand()` with the
+  autotest/host-script command `seed N` at a fixed point (e.g. right
+  before the intro is skipped, ahead of `InitNewGame`).
 - The laptop's own files (finances, history, files `.dat` in `Temp`) are
   written and read by the port in native order; they become a byte-order
   question only for Windows save-game compatibility (Phase 6).
