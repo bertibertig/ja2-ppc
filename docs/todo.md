@@ -44,9 +44,12 @@ Sorted by priority. Evidence in brackets; details in findings.md.
 
 ## Sound (Phase 7, next: moved ahead of Phase 4 on 2026-10-29)
 
-- [ ] **IMA ADPCM** (format 0x11) in `sgp_mss.c` for speech and battle
-      sounds: `Speech.slf`, `Npc_Speech.slf`, most of `BattleSnds.slf`.
-      Decode to PCM in `AIL_set_named_sample_file` / stream buffers.
+- [x] **IMA ADPCM** (format 0x11) in `sgp_mss.c`: samples decoded at
+      load, streams per buffer; bit-identical to FFmpeg (`tools/imatest.c`,
+      mono and stereo). `Tactical/GAP.C` ported (speech + lip-sync gaps).
+      AIM speech streams play on the PowerBook (log; 2026-10-29).
+- [ ] Listen on the PowerBook: AIM greeting, contract lines, volume and
+      pitch against Windows (Cam Link audio is down; ask the user).
 - [ ] Check `SoundPlayRandom`/ambience once tactical maps load.
 - [ ] Music streams share the SLF library handle with FileMan; confirm no
       read interferes (absolute seeks are in place).

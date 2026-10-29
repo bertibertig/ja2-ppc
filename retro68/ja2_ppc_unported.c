@@ -1234,18 +1234,6 @@ BOOLEAN NewWayOfSavingEnemyAndCivliansToTempFile( INT16 sSectorX, INT16 sSectorY
 BOOLEAN gfRestoringEnemySoldiersFromTempFile = FALSE;
 
 // ---------------------------------------------------------------------------
-// Tactical/GAP.C
-
-UINT32 PlayJA2GapSample( CHAR8 *zSoundFile, UINT32 usRate, UINT32 ubVolume, UINT32 ubLoops, UINT32 uiPan, AudioGapList* pData )
-{
-	NOT_PORTED( "PlayJA2GapSample", "Tactical/GAP.C" );
-	return( NO_SAMPLE );
-}
-
-void AudioGapListDone( AudioGapList *pGapList ) { NOT_PORTED( "AudioGapListDone", "Tactical/GAP.C" ); }
-void PollAudioGap( UINT32 uiSampleNum, AudioGapList *pGapList ) { NOT_PORTED( "PollAudioGap", "Tactical/GAP.C" ); }
-
-// ---------------------------------------------------------------------------
 // Tactical/Handle Doors.c
 
 UINT16 GetAnimStateForInteraction( SOLDIERTYPE *pSoldier, BOOLEAN fDoor, UINT16 usAnimState ) { NOT_PORTED( "GetAnimStateForInteraction", "Tactical/Handle Doors.c" ); return( 0 ); }

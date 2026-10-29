@@ -197,6 +197,7 @@ set(JA2_GAME_SOURCES
     "Tactical/Animation Cache.c"
     "Tactical/Animation Control.c"
     "Tactical/Animation Data.c"
+    Tactical/GAP.C
     "TileEngine/Render Dirty.c"
     TileEngine/sysutil.c
     TileEngine/environment.c
@@ -249,9 +250,9 @@ set_source_files_properties(${JA2_GAME_SOURCES} PROPERTIES
     COMPILE_OPTIONS "${JA2_ORIGINAL_OPTIONS}")
 set_source_files_properties(ja2_autotest.c PROPERTIES
     COMPILE_OPTIONS "-iquote;${CMAKE_CURRENT_SOURCE_DIR}")
-# DEBUG.C, PCX.C and SCREENS.C keep their original upper-case names. CMake
+# DEBUG.C, PCX.C, SCREENS.C and GAP.C keep their original upper-case names. CMake
 # skips ".C" in a C-only project and gcc would treat it as C++, so set both.
-set(JA2_UPPERCASE_C "${JA2_SGP_DIR}/DEBUG.C" "${JA2_SGP_DIR}/PCX.C" SCREENS.C)
+set(JA2_UPPERCASE_C "${JA2_SGP_DIR}/DEBUG.C" "${JA2_SGP_DIR}/PCX.C" SCREENS.C Tactical/GAP.C)
 set_source_files_properties(${JA2_UPPERCASE_C} PROPERTIES LANGUAGE C)
 set_property(SOURCE ${JA2_UPPERCASE_C} APPEND PROPERTY COMPILE_OPTIONS "-x;c")
 

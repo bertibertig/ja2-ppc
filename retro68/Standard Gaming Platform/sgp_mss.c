@@ -77,8 +77,9 @@ static U32 ParseWAV(const unsigned char *image, U32 size, AILSOUNDINFO *info)
             if (size > offset + 8 && info->data_len > size - offset - 8)
                 info->data_len = size - offset - 8;
             info->initial_ptr = info->data_ptr;
+            /* Mono IMA ADPCM has 4 bits per frame: count in bits. */
             if (info->channels > 0 && info->bits > 0)
-                info->samples = info->data_len / (U32)(info->channels * info->bits / 8);
+                info->samples = info->data_len * 8 / (U32)(info->channels * info->bits);
             return offset + 8;
         }
         offset += 8 + length + (length & 1);
@@ -93,6 +94,121 @@ S32 AIL_WAV_info(void const *data, AILSOUNDINFO *info)
         return 0;
     }
     return 1;
+}
+
+/* ------------------------------------------------------------------ */
+/* IMA ADPCM (WAVE_FORMAT_IMA_ADPCM, 4 bits per sample)                */
+
+/* Speech, NPC speech and most battle sounds are Microsoft IMA ADPCM WAVs,
+   which Miles decoded internally. Blocks of block_size bytes start with a
+   4-byte header per channel (first sample, step index); stereo data then
+   alternates 4 bytes (8 samples) per channel. Output is native 16-bit. */
+
+static const short gIMAStep[89] = {
+    7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66,
+    73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408,
+    449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066,
+    2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630,
+    9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794,
+    32767};
+static const signed char gIMAIndex[16] = {-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8};
+
+static short IMANibble(int nibble, int *predictor, int *index)
+{
+    int step = gIMAStep[*index];
+    int diff = step >> 3;
+    if (nibble & 1)
+        diff += step >> 2;
+    if (nibble & 2)
+        diff += step >> 1;
+    if (nibble & 4)
+        diff += step;
+    *predictor += (nibble & 8) ? -diff : diff;
+    if (*predictor > 32767)
+        *predictor = 32767;
+    else if (*predictor < -32768)
+        *predictor = -32768;
+    *index += gIMAIndex[nibble];
+    if (*index < 0)
+        *index = 0;
+    else if (*index > 88)
+        *index = 88;
+    return (short)*predictor;
+}
+
+/* Frames (samples per channel) in a block of length bytes (a short last
+   block holds fewer). */
+static U32 IMABlockFrames(U32 length, S32 channels)
+{
+    U32 header = 4 * (U32)channels;
+    return length < header ? 0 : (length - header) * 2 / (U32)channels + 1;
+}
+
+static U32 IMAFrames(U32 dataLength, U32 blockSize, S32 channels)
+{
+    return dataLength / blockSize * IMABlockFrames(blockSize, channels) +
+           IMABlockFrames(dataLength % blockSize, channels);
+}
+
+/* Decodes one block of length bytes into out; returns the frames written. */
+static U32 IMADecodeBlock(const unsigned char *in, U32 length, S32 channels, short *out)
+{
+    int predictor[2], index[2];
+    U32 frames = IMABlockFrames(length, channels), frame;
+    S32 channel;
+
+    if (frames == 0)
+        return 0;
+    for (channel = 0; channel < channels; ++channel) {
+        const unsigned char *header = in + 4 * channel;
+        predictor[channel] = (short)LE16(header);
+        index[channel] = header[2] > 88 ? 88 : header[2];
+        out[channel] = (short)predictor[channel];
+    }
+    in += 4 * channels;
+    if (channels == 1) {
+        for (frame = 1; frame < frames; frame += 2) {
+            unsigned char byte = *in++;
+            out[frame] = IMANibble(byte & 15, &predictor[0], &index[0]);
+            if (frame + 1 < frames)
+                out[frame + 1] = IMANibble(byte >> 4, &predictor[0], &index[0]);
+        }
+    } else {
+        /* 8 frames per group: 4 bytes of the left channel, 4 of the right. */
+        for (frame = 1; frame < frames; frame += 8) {
+            for (channel = 0; channel < 2; ++channel) {
+                U32 k;
+                for (k = 0; k < 8 && frame + k < frames; k += 2) {
+                    unsigned char byte = in[channel * 4 + k / 2];
+                    out[(frame + k) * 2 + channel] = IMANibble(byte & 15, &predictor[channel], &index[channel]);
+                    if (frame + k + 1 < frames)
+                        out[(frame + k + 1) * 2 + channel] =
+                            IMANibble(byte >> 4, &predictor[channel], &index[channel]);
+                }
+            }
+            in += 8;
+        }
+    }
+    return frames;
+}
+
+/* Decodes length bytes of block data into out (frames * channels shorts). */
+static U32 IMADecode(const unsigned char *in, U32 length, U32 blockSize, S32 channels, short *out)
+{
+    U32 frames = 0;
+    while (length > 0) {
+        U32 part = length < blockSize ? length : blockSize;
+        frames += IMADecodeBlock(in, part, channels, out + frames * (U32)channels);
+        in += part;
+        length -= part;
+    }
+    return frames;
+}
+
+static int IsIMA(const AILSOUNDINFO *info)
+{
+    return info->format == WAVE_FORMAT_IMA_ADPCM && info->bits == 4 &&
+           (info->channels == 1 || info->channels == 2) && info->block_size > 4 * (U32)info->channels;
 }
 
 /* Miles volume/pan (0..127, pan 64 = centre) as a Sound Manager volumeCmd
@@ -192,6 +308,7 @@ S32 AIL_digital_master_volume(HDIGDRIVER dig)
 struct SGPMSSSample {
     int allocated;
     const unsigned char *data;
+    short *decoded; /* PCM of an IMA ADPCM sample, owned */
     U32 length;
     S32 rate, playRate, bits, channels;
     S32 volume, pan, loops;
@@ -341,6 +458,8 @@ void AIL_release_sample_handle(HSAMPLE S)
 
 void AIL_init_sample(HSAMPLE S)
 {
+    free(S->decoded);
+    S->decoded = NULL;
     S->data = NULL;
     S->length = 0;
     S->rate = S->playRate = 22050;
@@ -361,6 +480,24 @@ S32 AIL_set_named_sample_file(HSAMPLE S, C8 const *file_type_suffix, void const 
     if (!ParseWAV((const unsigned char *)file_image, (U32)file_size, &info)) {
         SetError("not a RIFF/WAVE image");
         return 0;
+    }
+    free(S->decoded);
+    S->decoded = NULL;
+    if (IsIMA(&info)) {
+        U32 frames = IMAFrames(info.data_len, info.block_size, info.channels);
+        S->decoded = (short *)malloc(frames * (U32)info.channels * 2 + 2);
+        if (!S->decoded) {
+            SetError("out of memory");
+            return 0;
+        }
+        frames = IMADecode((const unsigned char *)info.data_ptr, info.data_len, info.block_size, info.channels,
+                           S->decoded);
+        S->data = (const unsigned char *)S->decoded;
+        S->length = frames * (U32)info.channels * 2;
+        S->rate = S->playRate = (S32)info.rate;
+        S->bits = 16;
+        S->channels = info.channels;
+        return 1;
     }
     if (info.format != WAVE_FORMAT_PCM || (info.bits != 8 && info.bits != 16) ||
         (info.channels != 1 && info.channels != 2)) {
@@ -514,7 +651,10 @@ typedef struct {
     int open;
     HANDLE file;
     int ownsFile;
-    U32 dataStart, dataLength, readPos;
+    U32 dataStart, dataLength, readPos; /* in file (encoded) bytes */
+    U32 pcmLength;                       /* decoded bytes, for timing */
+    U32 blockSize;                       /* IMA ADPCM block, 0 = PCM */
+    unsigned char *encoded;              /* IMA blocks read per chunk */
     S32 rate, playRate, bits, channels;
     S32 volume, pan, loops, loopsDone;
     volatile U32 status;
@@ -576,17 +716,29 @@ static void ServiceStream(SGPStream *stream)
             stream->readPos = 0;
         }
         chunk = stream->dataLength - stream->readPos;
-        if (chunk > SGP_MSS_STREAM_CHUNK)
-            chunk = SGP_MSS_STREAM_CHUNK;
-        chunk -= chunk % (U32)(stream->channels * (stream->bits / 8));
-        if (!chunk || !ReadAt(stream->file, stream->dataStart + stream->readPos, stream->buffer[slot], chunk)) {
+        if (stream->blockSize) {
+            /* Whole blocks whose decoded frames fit into one buffer. */
+            U32 blocks = SGP_MSS_STREAM_CHUNK /
+                         (IMABlockFrames(stream->blockSize, stream->channels) * (U32)stream->channels * 2);
+            if (chunk > blocks * stream->blockSize)
+                chunk = blocks * stream->blockSize;
+        } else {
+            if (chunk > SGP_MSS_STREAM_CHUNK)
+                chunk = SGP_MSS_STREAM_CHUNK;
+            chunk -= chunk % (U32)(stream->channels * (stream->bits / 8));
+        }
+        if (!chunk || !ReadAt(stream->file, stream->dataStart + stream->readPos,
+                              stream->blockSize ? stream->encoded : stream->buffer[slot], chunk)) {
             DebugLog("SGP sound: stream read failed at %lu", (unsigned long)stream->readPos);
             stream->readPos = stream->dataLength;
             stream->loops = 1;
             break;
         }
         stream->readPos += chunk;
-        if (stream->bits == 16)
+        if (stream->blockSize)
+            chunk = IMADecode(stream->encoded, chunk, stream->blockSize, stream->channels,
+                              (short *)stream->buffer[slot]) * (U32)stream->channels * 2;
+        else if (stream->bits == 16)
             SwapPCM16(stream->buffer[slot], chunk);
 #ifdef macintosh
         FillHeader(&stream->header[slot], stream->buffer[slot], chunk, stream->rate, stream->bits,
@@ -637,8 +789,9 @@ HSTREAM AIL_open_stream(HDIGDRIVER dig, char const *filename, S32 stream_mem)
     }
     start = SetFilePointer(stream->file, 0, NULL, FILE_CURRENT);
     if (!ReadAt(stream->file, start, header, sizeof(header)) ||
-        !(dataOffset = ParseWAV(header, sizeof(header), &info)) || info.format != WAVE_FORMAT_PCM ||
-        (info.bits != 8 && info.bits != 16) || (info.channels != 1 && info.channels != 2)) {
+        !(dataOffset = ParseWAV(header, sizeof(header), &info)) ||
+        (!IsIMA(&info) && (info.format != WAVE_FORMAT_PCM || (info.bits != 8 && info.bits != 16) ||
+                           (info.channels != 1 && info.channels != 2)))) {
         DebugLog("SGP sound: stream %s is not a supported PCM WAV", filename);
         if (stream->ownsFile)
             CloseHandle(stream->file);
@@ -662,6 +815,19 @@ HSTREAM AIL_open_stream(HDIGDRIVER dig, char const *filename, S32 stream_mem)
         return NULL;
     }
 #endif
+    stream->blockSize = 0;
+    stream->pcmLength = info.data_len;
+    if (IsIMA(&info)) {
+        if (!stream->encoded && !(stream->encoded = (unsigned char *)malloc(SGP_MSS_STREAM_CHUNK))) {
+            if (stream->ownsFile)
+                CloseHandle(stream->file);
+            SetError("out of memory");
+            return NULL;
+        }
+        stream->blockSize = info.block_size;
+        stream->pcmLength = IMAFrames(info.data_len, info.block_size, info.channels) * (U32)info.channels * 2;
+        info.bits = 16;
+    }
     stream->open = 1;
     stream->dataStart = start + dataOffset;
     stream->dataLength = info.data_len;
@@ -683,8 +849,8 @@ HSTREAM AIL_open_stream(HDIGDRIVER dig, char const *filename, S32 stream_mem)
     stream->pub.bufs[2] = stream->buffer[2];
     stream->pub.buf1 = 0;
     stream->pub.samp = &stream->sample;
-    DebugLog("SGP sound: stream %lu Hz %ld bit %ld ch, %lu bytes", (unsigned long)info.rate, (long)info.bits,
-             (long)info.channels, (unsigned long)info.data_len);
+    DebugLog("SGP sound: stream %lu Hz %ld bit %ld ch, %lu bytes%s", (unsigned long)info.rate, (long)info.bits,
+             (long)info.channels, (unsigned long)info.data_len, stream->blockSize ? " IMA ADPCM" : "");
     return &stream->pub;
 }
 
@@ -751,7 +917,7 @@ S32 AIL_stream_status(HSTREAM handle)
 #else
     /* Silent host build: "plays" for the stream's duration. */
     if (stream->status == SMP_PLAYING && stream->loops != 0 &&
-        GetTickCount() - stream->startTime >= (U32)((double)stream->dataLength * 1000.0 * stream->loops /
+        GetTickCount() - stream->startTime >= (U32)((double)stream->pcmLength * 1000.0 * stream->loops /
                                                     BytesPerSecond(stream->playRate, stream->bits, stream->channels)))
         stream->status = SMP_DONE;
 #endif
@@ -816,7 +982,7 @@ S32 AIL_stream_position(HSTREAM handle)
     if (stream->status != SMP_PLAYING)
         return 0;
     return (S32)ElapsedBytes(stream->startTime, stream->playRate, stream->bits, stream->channels,
-                             stream->dataLength);
+                             stream->pcmLength);
 }
 
 void AIL_stream_ms_position(HSTREAM handle, S32 *total_milliseconds, S32 *current_milliseconds)
@@ -824,7 +990,7 @@ void AIL_stream_ms_position(HSTREAM handle, S32 *total_milliseconds, S32 *curren
     SGPStream *stream = (SGPStream *)handle;
     U32 bytesPerSecond = BytesPerSecond(stream->playRate, stream->bits, stream->channels);
     if (total_milliseconds)
-        *total_milliseconds = (S32)((double)stream->dataLength * 1000.0 / bytesPerSecond);
+        *total_milliseconds = (S32)((double)stream->pcmLength * 1000.0 / bytesPerSecond);
     if (current_milliseconds)
         *current_milliseconds = (S32)((double)(U32)AIL_stream_position(handle) * 1000.0 / bytesPerSecond);
 }
