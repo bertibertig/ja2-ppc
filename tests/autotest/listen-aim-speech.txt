@@ -1,0 +1,50 @@
+# Listening test for IMA ADPCM speech: an AIM video conference with Gus
+# (greeting, "how long", not enough money for a week with gear, hire for
+# one day). Long waits so a person at the Mac can listen to each line.
+timeout 400
+wait 20000
+expect main
+click 318 286
+wait 3000
+click 200 437
+wait 2000
+click 278 314
+wait 8000
+seed 1
+key Escape
+waitfor laptop 30000
+wait 3000
+click 549 100
+wait 3000
+click 325 234
+wait 3000
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 278 275
+wait 5000
+click 228 258
+wait 6000
+click 160 160
+wait 6000
+log listen: greeting
+click 380 409
+wait 15000
+log listen: hire options
+click 283 193
+wait 10000
+log listen: one week with gear, not enough money
+click 245 184
+wait 2000
+click 307 244
+wait 15000
+click 338 236
+wait 2000
+log listen: one day, hired
+click 245 161
+wait 2000
+click 307 244
+wait 15000
+shot listen_done
+quit
