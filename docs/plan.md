@@ -51,7 +51,7 @@ code comments refer to them.
 | 4 | Tactical: TileEngine (world/map loading, tilesets, render world, lighting), Tactical (soldiers, animations, items, interface), TacticalAI; Z-buffer and remaining blitters | open |
 | 5 | Strategic: map screen, game clock, events, towns, militia, auto-resolve, quests, meanwhile scenes | open |
 | 6 | Save games (all structs swapped; files compatible with Windows saves), load screen | open |
-| 7 | Sound complete: IMA ADPCM speech and battle sounds, ambience, 3D/EAX left out (as without a provider on Windows) | **next** (moved ahead of Phase 4, 2026-10-29) |
+| 7 | Sound complete: IMA ADPCM speech and battle sounds, ambience, 3D/EAX left out (as without a provider on Windows) | moved ahead of Phase 4 (2026-10-29): IMA ADPCM, speech/GAP and 16-bit sample byte order done and accepted by ear on the PowerBook; ambience and battle sounds follow with Phase 4 |
 | 8 | Performance for the 604/120 target: dirty-rect presentation, startup time, decoding hot paths | open, measure on the PowerBook first |
 | 9 | English build, Mac OS 8.6 test on DingusPPC, release packaging | open |
 

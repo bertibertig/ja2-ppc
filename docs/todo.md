@@ -48,8 +48,12 @@ Sorted by priority. Evidence in brackets; details in findings.md.
       load, streams per buffer; bit-identical to FFmpeg (`tools/imatest.c`,
       mono and stereo). `Tactical/GAP.C` ported (speech + lip-sync gaps).
       AIM speech streams play on the PowerBook (log; 2026-10-29).
-- [ ] Listen on the PowerBook: AIM greeting, contract lines, volume and
-      pitch against Windows (Cam Link audio is down; ask the user).
+- [x] Listened on the PowerBook (user, 2026-10-29): AIM speech clear,
+      right pitch, tempo, volume and lip sync (`listen-aim-speech.txt`);
+      menu/option button clicks clean after the 16-bit swap fix
+      (`listen-buttons.txt`).
+- [ ] Ambience, random sounds, battle sounds as samples: need tactical
+      maps (Phase 4); the IMA sample path is checked only by `imatest`.
 - [ ] Check `SoundPlayRandom`/ambience once tactical maps load.
 - [ ] Music streams share the SLF library handle with FileMan; confirm no
       read interferes (absolute seeks are in place).
