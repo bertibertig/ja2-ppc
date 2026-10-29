@@ -7,10 +7,8 @@ Sorted by priority. Evidence in brackets; details in findings.md.
 - [ ] **Run Phase 2 on the PowerBook**: `tests/autotest/phase2-menus.txt`
       via `tools/machw.py`; listen for menu music and button clicks; record
       startup time, menu fps and intro fps. Phase 2 was tested in QEMU only.
-- [ ] **Startup time**: ~11 s in `LoadAllItemNames` (QEMU), which opens
-      the item text file three times per item. Profile on the PowerBook;
-      make FileMan's open path cheap (real-file existence check before the
-      library lookup) rather than changing the original loop.
+- [x] **Startup time**: was 13.2 s of init on the PowerBook (64 KB
+      refill per scattered read); now 4.7 s, menu 7.5 s after launch.
 - [ ] Compare the options screen with an identical `Ja2.set` on both
       sides, so the volume sliders can be checked too.
 
@@ -77,8 +75,11 @@ Sorted by priority. Evidence in brackets; details in findings.md.
 - [x] Present only dirty rectangles (2026-10-29): laptop on the
       PowerBook from 16 to ~160 frames/s, program-open animation from
       ~0.62 s to ~0.2 s (Windows under Wine: ~0.05 s).
-- [ ] Laptop programs take 0.3-0.6 s to load their graphics after the
-      open animation (PowerBook); profile the `decode`/`file` share.
+- [x] Loading: own read buffer in `sgp_win32.c` (startup init 13.2 →
+      4.7 s, laptop program loads −30 to −50 %, PowerBook).
+- [ ] Remaining load cost is file opens: ~4,100 before the main menu,
+      many failing existence probes before the library lookup; 110-170 ms
+      per laptop program. Profile the File Manager share on the PowerBook.
 - [ ] Movies: frames now go through the frame buffer and the normal
       present path (original behaviour); measure on the PowerBook against
       the Phase 1 direct-to-window path (14.4–14.9 fps).

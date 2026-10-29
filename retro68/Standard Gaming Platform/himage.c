@@ -17,6 +17,10 @@
 	#include "Compression.h"
 	#include "vobject.h"
 #endif
+#ifdef JA2_PPC
+#define JA2_PROF_ZONES_ONLY
+#include "../ja2_prof.h"
+#endif
 
 // This is the color substituted to keep a 24bpp -> 16bpp color
 // from going transparent (0x0000) -- DB
@@ -50,6 +54,21 @@ typedef union
 	UINT32	uiValue;
 } SplitUINT32;
 
+#ifdef JA2_PPC
+// JA2 PPC: timed in the profiler's decode zone (ja2_prof.h); the original
+// body follows as CreateImageUnprofiled.
+static HIMAGE CreateImageUnprofiled( SGPFILENAME ImageFile, UINT16 fContents );
+HIMAGE CreateImage( SGPFILENAME ImageFile, UINT16 fContents )
+{
+	HIMAGE r;
+
+	JA2_PROF_BEGIN( JA2_PROF_DECODE );
+	r = CreateImageUnprofiled( ImageFile, fContents );
+	JA2_PROF_END( JA2_PROF_DECODE );
+	return( r );
+}
+#define CreateImage CreateImageUnprofiled
+#endif
 HIMAGE CreateImage( SGPFILENAME ImageFile, UINT16 fContents )
 {
 	HIMAGE			hImage = NULL;

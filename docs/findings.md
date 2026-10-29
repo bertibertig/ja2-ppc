@@ -189,6 +189,9 @@ laptop texts go through `LoadEncryptedDataFromFile`, which already swaps.
 | Laptop frame, changed rectangles only | PowerBook | 6 ms mean, 164 fps |
 | Laptop program-open animation (18 frames) | PowerBook | 0.61–0.64 s → 0.18–0.26 s |
 | Same animation, GOG 1.12.1 under Wine | Linux host | ~0.05 s (3 frames of a 60 fps capture) |
+| Launch → main menu (init 13.2 s → 4.7 s) | PowerBook | 16.7 s → 7.5 s (own read buffer, 2026-10-29) |
+| Intro skipped → laptop | PowerBook | 1.5 s → 0.9 s |
+| Laptop program load after the animation | PowerBook | Finanzen 573 → 388 ms, Personal 536 → 265 ms (file access 110–170 ms) |
 
 ## Comparison with Windows (Phase 2)
 
@@ -215,6 +218,21 @@ laptop texts go through `LoadEncryptedDataFromFile`, which already swaps.
 - The profiler's CSV (`JA2ProfShutdown`) had no caller since Phase 2; it
   is written by `SGPPlatformShutdown` after `WinMain` returns. The frame
   history holds 4096 frames.
+
+## Loading times (2026-10-29)
+
+- `CreateFile` gave every file a 64 KB stdio buffer (for streaming). The
+  game reads many files in small pieces at scattered offsets (the item
+  texts: three opens and reads per item at startup); every read after a
+  seek refilled 64 KB, about 90 MB of disk reads for a 280 KB file.
+  → `sgp_win32.c` reads through its own buffer: 4 KB after an open or
+  seek, 64 KB while reads continue sequentially, large requests direct.
+- Still open: ~4,100 opens before the main menu, many of them probes
+  (`FileExistsNoDB`, `CreateFile`'s existence check) that fail before the
+  library lookup; the speech libraries' directories (SPEECH.SLF 6.4 MB)
+  are read completely at startup, as on Windows.
+- `tools/os9-emu.sh` skipped nothing for empty directories (`Data/Temp`
+  after a host run) and aborted the deploy; fixed.
 
 ## Comparison with Windows (Phase 3)
 

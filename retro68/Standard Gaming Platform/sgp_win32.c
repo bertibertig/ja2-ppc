@@ -23,12 +23,22 @@ void DebugLog(const char *format, ...);
 #define SGP_MAX_COMPONENTS 32
 #define SGP_COMPONENT_LENGTH 64
 #define SGP_HOST_PATH 512
-/* Same buffer as Data/*.slf reads in ja2_slf.c: Retro68's stdio otherwise
-   refills 1 KB per File Manager call. */
-#define SGP_STDIO_BUFFER (64 * 1024)
+/* Files are read through their own buffer instead of stdio's (Retro68's
+   stdio refills 1 KB per File Manager call; a fixed 64 KB stdio buffer
+   instead refilled 64 KB after every seek, ~90 MB of reads for the item
+   texts at startup). A read right after an open or seek fetches
+   SGP_READ_SMALL bytes; reads that continue where the buffer ended fetch
+   SGP_READ_LARGE (SLF directories, music streams, movies); requests of
+   that size or more go straight to the caller. */
+#define SGP_READ_SMALL (4 * 1024)
+#define SGP_READ_LARGE (64 * 1024)
 
 typedef struct {
     FILE *file;
+    unsigned char *buffer;  /* SGP_READ_LARGE bytes, allocated on first read */
+    long bufferStart;       /* file offset of buffer[0] */
+    size_t bufferLength;    /* valid bytes in buffer */
+    long position;          /* the Win32 file pointer */
 } SGPFile;
 
 typedef struct {
@@ -456,8 +466,8 @@ HANDLE CreateFile(LPCSTR name, DWORD access, DWORD share, void *security,
         gLastError = ERROR_ACCESS_DENIED;
         return INVALID_HANDLE_VALUE;
     }
-    setvbuf(file, NULL, _IOFBF, SGP_STDIO_BUFFER);
-    handle = (SGPFile *)malloc(sizeof(*handle));
+    setvbuf(file, NULL, _IONBF, 0);
+    handle = (SGPFile *)calloc(1, sizeof(*handle));
     if (handle == NULL) {
         fclose(file);
         return INVALID_HANDLE_VALUE;
@@ -476,6 +486,58 @@ static SGPFile *FileFromHandle(HANDLE handle)
     return (SGPFile *)handle;
 }
 
+/* Reads count bytes at the file pointer through the file's buffer. */
+static size_t BufferedRead(SGPFile *file, unsigned char *destination, size_t count)
+{
+    size_t done = 0;
+
+    while (done < count) {
+        size_t wanted = count - done;
+        size_t fill;
+        size_t got;
+
+        if (file->bufferLength > 0 && file->position >= file->bufferStart &&
+            file->position < file->bufferStart + (long)file->bufferLength) {
+            size_t offset = (size_t)(file->position - file->bufferStart);
+            size_t available = file->bufferLength - offset;
+            size_t part = wanted < available ? wanted : available;
+
+            memcpy(destination + done, file->buffer + offset, part);
+            done += part;
+            file->position += (long)part;
+            continue;
+        }
+        if (fseek(file->file, file->position, SEEK_SET) != 0) {
+            break;
+        }
+        if (wanted >= SGP_READ_LARGE) {
+            got = fread(destination + done, 1, wanted, file->file);
+            done += got;
+            file->position += (long)got;
+            break;
+        }
+        if (file->buffer == NULL && (file->buffer = (unsigned char *)malloc(SGP_READ_LARGE)) == NULL) {
+            got = fread(destination + done, 1, wanted, file->file);
+            done += got;
+            file->position += (long)got;
+            break;
+        }
+        /* Sequential: this read starts where the buffer ended. */
+        fill = file->bufferLength > 0 && file->position == file->bufferStart + (long)file->bufferLength
+                   ? SGP_READ_LARGE : SGP_READ_SMALL;
+        if (fill < wanted) {
+            fill = wanted;
+        }
+        got = fread(file->buffer, 1, fill, file->file);
+        file->bufferStart = file->position;
+        file->bufferLength = got;
+        if (got == 0) {
+            break;
+        }
+    }
+    return done;
+}
+
 BOOL ReadFile(HANDLE handle, void *buffer, DWORD count, LPDWORD bytesRead, void *overlapped)
 {
     SGPFile *file = FileFromHandle(handle);
@@ -485,7 +547,7 @@ BOOL ReadFile(HANDLE handle, void *buffer, DWORD count, LPDWORD bytesRead, void 
     if (file == NULL) {
         return FALSE;
     }
-    done = fread(buffer, 1, count, file->file);
+    done = BufferedRead(file, (unsigned char *)buffer, count);
     if (bytesRead) {
         *bytesRead = (DWORD)done;
     }
@@ -503,43 +565,67 @@ BOOL WriteFile(HANDLE handle, const void *buffer, DWORD count, LPDWORD bytesWrit
     if (file == NULL) {
         return FALSE;
     }
+    file->bufferLength = 0;
+    if (fseek(file->file, file->position, SEEK_SET) != 0) {
+        return FALSE;
+    }
     done = fwrite(buffer, 1, count, file->file);
+    file->position += (long)done;
     if (bytesWritten) {
         *bytesWritten = (DWORD)done;
     }
     return done == count;
 }
 
+static long FileLength(SGPFile *file)
+{
+    if (fseek(file->file, 0, SEEK_END) != 0) {
+        return -1;
+    }
+    return ftell(file->file);
+}
+
 DWORD SetFilePointer(HANDLE handle, LONG distance, PLONG distanceHigh, DWORD method)
 {
     SGPFile *file = FileFromHandle(handle);
-    int whence = method == FILE_CURRENT ? SEEK_CUR : method == FILE_END ? SEEK_END : SEEK_SET;
+    long position;
 
     if (distanceHigh) {
         *distanceHigh = 0;
     }
-    if (file == NULL || fseek(file->file, distance, whence) != 0) {
+    if (file == NULL) {
         return INVALID_FILE_SIZE;
     }
-    return (DWORD)ftell(file->file);
+    if (method == FILE_CURRENT) {
+        position = file->position + distance;
+    } else if (method == FILE_END) {
+        long length = FileLength(file);
+
+        if (length < 0) {
+            return INVALID_FILE_SIZE;
+        }
+        position = length + distance;
+    } else {
+        position = distance;
+    }
+    if (position < 0) {
+        return INVALID_FILE_SIZE;
+    }
+    file->position = position;
+    return (DWORD)position;
 }
 
 DWORD GetFileSize(HANDLE handle, LPDWORD sizeHigh)
 {
     SGPFile *file = FileFromHandle(handle);
-    long position;
     long size;
 
     if (sizeHigh) {
         *sizeHigh = 0;
     }
-    if (file == NULL) {
+    if (file == NULL || (size = FileLength(file)) < 0) {
         return INVALID_FILE_SIZE;
     }
-    position = ftell(file->file);
-    fseek(file->file, 0, SEEK_END);
-    size = ftell(file->file);
-    fseek(file->file, position, SEEK_SET);
     return (DWORD)size;
 }
 
@@ -551,6 +637,7 @@ BOOL CloseHandle(HANDLE handle)
         return FALSE;
     }
     fclose(file->file);
+    free(file->buffer);
     free(file);
     return TRUE;
 }

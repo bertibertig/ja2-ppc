@@ -7,7 +7,10 @@
    release code. Zones are inclusive: a nested zone's time is also counted
    in its caller. */
 
-#ifdef macintosh
+/* Original SGP files define JA2_PROF_ZONES_ONLY before including this
+   header: they get the zone calls without QuickDraw's types, which clash
+   with the Win32 ones. */
+#if defined(macintosh) && !defined(JA2_PROF_ZONES_ONLY)
 #include <Quickdraw.h>
 #endif
 
@@ -28,15 +31,17 @@ enum {
 
 #if defined(JA2_PROFILE)
 
+void JA2ProfBegin(int zone);
+void JA2ProfEnd(int zone);
+#ifndef JA2_PROF_ZONES_ONLY
 void JA2ProfInit(void);
 void JA2ProfShutdown(void);
 void JA2ProfFrameBegin(void);
 void JA2ProfFrameEnd(void);
-void JA2ProfBegin(int zone);
-void JA2ProfEnd(int zone);
 void JA2ProfMark(const char *label);
 Boolean JA2ProfShouldQuit(void);
 Boolean JA2ProfUncapped(void);
+#endif
 
 #define JA2_PROF_BEGIN(zone) JA2ProfBegin(zone)
 #define JA2_PROF_END(zone) JA2ProfEnd(zone)

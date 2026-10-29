@@ -114,6 +114,9 @@ copy_tree() {
     local source=$1 target=$2 entry name
     hfs hmkdir "$target" 2>/dev/null || true
     for entry in "$source"/*; do
+        # An empty directory (e.g. Data/Temp after a host run) leaves the
+        # unexpanded pattern.
+        [[ -e "$entry" ]] || continue
         name=$(basename -- "$entry")
         if [[ -d "$entry" ]]; then
             copy_tree "$entry" "$target:$name"

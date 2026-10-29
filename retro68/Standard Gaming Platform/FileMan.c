@@ -53,6 +53,10 @@
 	#include "io.h"
 #endif
 #endif
+#ifdef JA2_PPC
+#define JA2_PROF_ZONES_ONLY
+#include "../ja2_prof.h"
+#endif
 //**************************************************************************
 //
 //				Defines
@@ -353,6 +357,21 @@ BOOLEAN FileDelete( STR strFilename )
 //
 //**************************************************************************
 
+#ifdef JA2_PPC
+// JA2 PPC: timed in the profiler's file zone (ja2_prof.h); the original
+// body follows as FileOpenUnprofiled.
+static HWFILE FileOpenUnprofiled( STR strFilename, UINT32 uiOptions, BOOLEAN fDeleteOnClose );
+HWFILE FileOpen( STR strFilename, UINT32 uiOptions, BOOLEAN fDeleteOnClose )
+{
+	HWFILE r;
+
+	JA2_PROF_BEGIN( JA2_PROF_FILE );
+	r = FileOpenUnprofiled( strFilename, uiOptions, fDeleteOnClose );
+	JA2_PROF_END( JA2_PROF_FILE );
+	return( r );
+}
+#define FileOpen FileOpenUnprofiled
+#endif
 HWFILE FileOpen( STR strFilename, UINT32 uiOptions, BOOLEAN fDeleteOnClose )
 {
 	HWFILE	hFile;
@@ -567,6 +586,21 @@ void FileClose( HWFILE hFile )
 	#include "Timer Control.h"
 #endif
 
+#ifdef JA2_PPC
+// JA2 PPC: timed in the profiler's file zone (ja2_prof.h); the original
+// body follows as FileReadUnprofiled.
+static BOOLEAN FileReadUnprofiled( HWFILE hFile, PTR pDest, UINT32 uiBytesToRead, UINT32 *puiBytesRead );
+BOOLEAN FileRead( HWFILE hFile, PTR pDest, UINT32 uiBytesToRead, UINT32 *puiBytesRead )
+{
+	BOOLEAN r;
+
+	JA2_PROF_BEGIN( JA2_PROF_FILE );
+	r = FileReadUnprofiled( hFile, pDest, uiBytesToRead, puiBytesRead );
+	JA2_PROF_END( JA2_PROF_FILE );
+	return( r );
+}
+#define FileRead FileReadUnprofiled
+#endif
 BOOLEAN FileRead( HWFILE hFile, PTR pDest, UINT32 uiBytesToRead, UINT32 *puiBytesRead )
 {
 	HANDLE	hRealFile;
@@ -828,6 +862,21 @@ BOOLEAN _cdecl FilePrintf( HWFILE hFile, UINT8 *strFormatted, ... )
 //
 //**************************************************************************
 
+#ifdef JA2_PPC
+// JA2 PPC: timed in the profiler's file zone (ja2_prof.h); the original
+// body follows as FileSeekUnprofiled.
+static BOOLEAN FileSeekUnprofiled( HWFILE hFile, UINT32 uiDistance, UINT8 uiHow );
+BOOLEAN FileSeek( HWFILE hFile, UINT32 uiDistance, UINT8 uiHow )
+{
+	BOOLEAN r;
+
+	JA2_PROF_BEGIN( JA2_PROF_FILE );
+	r = FileSeekUnprofiled( hFile, uiDistance, uiHow );
+	JA2_PROF_END( JA2_PROF_FILE );
+	return( r );
+}
+#define FileSeek FileSeekUnprofiled
+#endif
 BOOLEAN FileSeek( HWFILE hFile, UINT32 uiDistance, UINT8 uiHow )
 {
 	HANDLE	hRealFile;
