@@ -140,12 +140,13 @@ after 30 seconds by default; override this with `DINGUS_TIMEOUT`.
 
 ## Real PowerBook G3 Workflow
 
-The repository includes `.mcp.json` and a machine configuration template for
-the `classic-mac-hardware-mcp` deployment/logging workflow. See
-`CLASSIC_MAC_HARDWARE_MCP.md` for modern-machine setup, RumpusFTP and
-LaunchAPPLServer installation on the G3, network safety, and the exact run
-sequence. This provides remote deployment and log retrieval, not source-level
-breakpoints or register debugging.
+The repository includes `.mcp.json` for the macdbg deployment/logging
+workflow (MacDbgAgent on the G3, macdbg MCP/CLI on the build machine). See
+`MAC_HARDWARE.md` for build-machine setup, MacDbgAgent installation on the
+G3, network safety, and the run sequence (`tools/machw.py autotest`,
+`project_run`). This provides remote deployment, log and screenshot
+retrieval and remote input, not source-level breakpoints or register
+debugging.
 
 ## Current Port Status
 

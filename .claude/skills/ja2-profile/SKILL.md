@@ -49,15 +49,15 @@ skip_intros=1          # for menu/laptop scenes
 1. Build: `cmake -S retro68 -B retro68/build-profile -G Ninja
    -DCMAKE_TOOLCHAIN_FILE=$TC -DJA2_DATA_DIR=... -DJA2_LANGUAGE=german
    -DJA2_DEBUG_BUILD=ON -DJA2_PROFILE=ON && cmake --build retro68/build-profile`
-2. Upload `options.cfg` with the scene's settings; delete `/JA2PROF.csv`
-   and `/JA2PPC-Debug.log` on the Mac (see `mac-hw-test`).
+2. `put` `options.cfg` with the scene's settings; `rm` `JA2PROF.csv`
+   and `JA2PPC-Debug.log` in the project folder on the Mac (see `mac-hw-test`).
    Shortcut for steps 2-4: `python3 tools/machw.py autotest
    tests/autotest/menu-idle.txt --build retro68/build-profile --out
    .hw-out/<scene> --set profile_uncapped=1 --set skip_intros=1
    --set show_fps=0 --set profile_label=<scene>`.
-3. `execute_binary` with `retro68/build-profile/JA2PPC.bin`. With
+3. macdbg `project_run --binary retro68/build-profile/JA2PPC.bin`. With
    `profile_frames` set the app exits by itself and writes the CSV.
-4. `download_file` `/JA2PROF.csv` → scratchpad, then
+4. `get` `JA2PROF.csv` → scratchpad, then
    `python3 tools/ja2prof_report.py <csv> --budget-ms 33` or
    `python3 tools/ja2prof_report.py <baseline.csv> <new.csv>`.
 5. Report mean/p95 per zone and the delta against the baseline.

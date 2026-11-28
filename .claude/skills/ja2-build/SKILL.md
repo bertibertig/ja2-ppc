@@ -73,7 +73,7 @@ retro68/Smacker/smacker.c`, run it on an SMK extracted from `Intro.slf` and
 
 ## Outputs
 
-- `JA2PPC.bin` — MacBinary; the file to pass to LaunchAPPL / `execute_binary`.
+- `JA2PPC.bin` — MacBinary; the file macdbg uploads (`project_run`, `tools/machw.py autotest`).
 - `JA2PPC.dsk` — HFS image for emulators.
 - `JA2PPC Bundle/` — app + `Ja2.ini` + `Data/` + `options.cfg`.
 - `JA2PPC.APPL` — raw data fork only; never transfer it on its own.

@@ -17,8 +17,9 @@ repository. Do not use the upstream `dariusk/ja2` repository for port work.
 ## Toolchain And Target Platform
 
 Use Retro68 (`powerpc-apple-macos` toolchain) as the only compiler for the
-PPC target, and use Retro68's `LaunchAPPL` (via the `classic-mac-hardware`
-MCP tools) as the only way to run and debug builds on real hardware. Do not
+PPC target, and use macdbg (MacDbgAgent on the Mac, the `macdbg` MCP tools
+or `tools/machw.py`; see `MAC_HARDWARE.md`) as the only way to run and debug
+builds on real hardware. Do not
 introduce a second compiler or a second deployment path for the PPC target.
 
 The supported OS range is **Mac OS 8.6 through 9.2.2**. Do not assume a
@@ -391,12 +392,13 @@ ownership or animation.
 - Prefer the German debug configuration for current PPC validation:
   `retro68/build-german-debug/` with `JA2_LANGUAGE=german` and
   `JA2_DEBUG_BUILD=ON`.
-- After running a debug build on the original Mac through LaunchAPPL, use the
-  `classic-mac-hardware` MCP `download_file` tool to retrieve
-  `JA2PPC-Debug.log` from the Mac before diagnosing the result. Inspect the
+- After running a debug build on the original Mac through macdbg, retrieve
+  `JA2PPC-Debug.log` from the Mac (`project_logs`, macdbg `get`, or the
+  `.hw-out/` copy from `tools/machw.py autotest`) before diagnosing the
+  result. Inspect the
   downloaded log for startup, asset lookup, rendering, input, and shutdown
   diagnostics. The log is written beside the application by debug builds.
-- Before every debug deployment and LaunchAPPL run, delete the existing remote
+- Before every debug deployment and run, delete the existing remote
   `JA2PPC-Debug.log` so each run starts with a bounded, unambiguous log. Do not
   diagnose from an appended log containing earlier runs.
 
@@ -404,7 +406,7 @@ ownership or animation.
 
 When a PPC Macintosh is connected to the host through an Elgato Cam Link 4K,
 use the capture device to inspect the actual display output rather than relying
-only on LaunchAPPL status or debug logs. This applies to the PowerBook G3 and
+only on run status or debug logs. This applies to the PowerBook G3 and
 any other connected PPC Macintosh.
 
 1. Identify the capture node and supported formats:
@@ -427,7 +429,7 @@ any other connected PPC Macintosh.
    Do not terminate an unrelated capture process. Have it release the device
    before starting a direct `ffmpeg` capture.
 
-3. Start `ffmpeg` and LaunchAPPL at the same time so the recording includes the
+3. Start `ffmpeg` and the run at the same time so the recording includes the
    startup, splash, menus, and any user-selected screen transitions:
 
    ```sh
@@ -436,9 +438,10 @@ any other connected PPC Macintosh.
      /tmp/opencode/powerbook-capture.mp4
    ```
 
-   Run the capture command in parallel with
-   `classic-mac-hardware_execute_binary`, using the PPC binary and machine under
-   test. Adjust `-t` when a longer interaction sequence is required.
+   Run the capture command in parallel with macdbg `project_run` (or use
+   `tools/machw.py autotest --capture N`, or macdbg `video_start`/`video_stop`),
+   using the PPC binary and target under test. Adjust `-t` when a longer
+   interaction sequence is required.
 
 4. Extract inspection frames from the recording without changing the source
    application output:

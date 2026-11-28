@@ -305,7 +305,8 @@ is a separate, explicit cleanup task and is out of scope here.
 ## Verification (per `AGENTS.md`)
 
 - Build `retro68/build-german-debug` after every stage.
-- Deploy with `LaunchAPPL` and download/inspect `JA2PPC-Debug.log` after each
+- Deploy with macdbg (`tools/machw.py autotest` or `project_run`, see
+  `MAC_HARDWARE.md`) and download/inspect `JA2PPC-Debug.log` after each
   run; delete the remote log before every run.
 - Use the Elgato Cam Link capture procedure for every stage that touches
   presentation on the Lombard, since that is the exact hardware combination

@@ -35,8 +35,9 @@ the ~270k lines of original game code, so the port moves to this model:
 
 - Skills in `.claude/skills/`: `ja2-build`, `mac-hw-test`, `os9-emu`,
   `ja2-profile`, `winref` (original Windows game as behavior reference).
-- MCP `classic-mac-hardware` (`.mcp.json`) deploys to the real PowerBook G3
-  Lombard (Mac OS 9.2.2). Emulators are for functional smoke tests only;
+- MCP `macdbg` (`.mcp.json`; project `ja2`, target `powerbook-g3`, agent
+  MacDbgAgent on the Mac, see `MAC_HARDWARE.md`) deploys to the real
+  PowerBook G3 Lombard (Mac OS 9.2.2). Emulators are for functional smoke tests only;
   every feature and every performance number is accepted on the real Mac.
 - Unattended hardware tests: `tools/machw.py autotest tests/autotest/<x>.txt`
   replays a script inside the app (`retro68/ja2_autotest.c`) and collects
