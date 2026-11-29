@@ -121,8 +121,7 @@ Läufe vom 2026-10-28/29 ersetzen das Anspielen von Hand nicht.
       zum Ende; Tage später Specks und die BSE-Mail.
 
 - [ ] Gus für eine Woche ohne Ausrüstung anheuern ($42.900), dann bei
-      „Hammer, Amboß und Steigbügel“ versichern (m3.5, noch nicht
-      committet): Beitrag $360, Gus „ist versichert“, Logbuch-Eintrag.
+      „Hammer, Amboß und Steigbügel“ versichern (m3.5, d8ed051): Beitrag $360, Gus „ist versichert“, Logbuch-Eintrag.
       Zeit vergeht im Laptop nicht (wie unter Windows); Ankunft, Specks
       Mail und M.E.R.C. lassen sich bis zur Kartenansicht (Phase 5) nur
       per Skript prüfen: `tools/machw.py autotest
@@ -139,7 +138,7 @@ Läufe vom 2026-10-28/29 ersetzen das Anspielen von Hand nicht.
 - [ ] Intro-Filme weiter flüssig mit Ton (14,9 fps).
 - [ ] Optional `display_mode=switch` in `options.cfg`: Vollbild 640x480
       ohne Menüleiste, nach dem Beenden wieder die alte Auflösung.
-      Automatisch geprüft am 2026-11-29 (m3.5); von Hand noch offen.
+      Automatisch geprüft am 2026-11-29 (m3.5, d8ed051); von Hand noch offen.
 - [ ] Während das Spiel läuft, antwortet macdbg (z. B. `screenshot`).
 
 ### Test-Werkzeuge (m3.4, bc7d121)
