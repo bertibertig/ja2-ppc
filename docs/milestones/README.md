@@ -13,10 +13,8 @@ history and the PowerBook runs of 2026-10-28/29 kept in `.hw-out/`; their
 dates are the dates of those runs. From m3.4 on, every milestone is
 recorded when it is reached, as in RA2 PPC and Siedler 4 PPC.
 
-The repository is public, so the screenshots (game art) stay local: the
-PNG files beside each README are git-ignored and the pre-commit hook
-refuses images. The READMEs keep what was compared and the match values;
-the pictures can be recreated with the named script and machine.
+Screenshots are committed beside each README (owner's decision,
+2026-11-29, also for the public repository).
 
 | Milestone | Date | Shown |
 |---|---|---|

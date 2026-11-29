@@ -32,38 +32,44 @@ The historical source is included for educational purposes under the terms of
 `SFI Source Code license agreement.txt`.
 
 The original JA2 game data is not included in this repository. Use a legally
-owned installation, such as the GOG release. The build expects the installation
+owned installation (German data, see below). The build expects the installation
 root to contain `Ja2.ini` and `Data/`. Do not commit or redistribute the
 copyrighted data archives.
 
-## Set up your own copy (GOG version)
+## Set up your own copy
 
-What you need:
+The current builds are **German** and need the **German game data**.
+**The GOG version alone is not enough:** GOG sells Jagged Alliance 2 in
+English only (store page, installers and language packs: English, checked
+2026-11-29). You need one of these:
 
-- **Jagged Alliance 2 from GOG** (sold as *Jagged Alliance 2 Gold*;
-  version 1.12, **German language**: the current builds are German and need
-  the German data, `German.slf`). The game data is copyrighted and is not
-  part of this repository or its releases.
-- A **PowerPC Mac** with Mac OS 8.6–9.2.2 (tested: PowerBook G3 333 MHz,
-  Mac OS 9.2.2), 64 MB RAM or more, a screen larger than 640x480 at
-  thousands of colours, about 1 GB free disk space (HFS or HFS+).
-  Details: docs/requirements.md.
+- the **German retail version** (CD, 1999, plus the official German patches
+  if you like; the port reads only `Ja2.ini` and `Data/`), or
+- the **GOG version plus the German files** from a German version or a German
+  language patch. These archives in `Data/` must be the German ones:
+  `GERMAN.SLF` (texts), `BINARYDATA.SLF`, `MERCEDT.SLF`, `NPCDATA.SLF`
+  (German texts and merc data), `SPEECH.SLF`, `NPC_SPEECH.SLF` (German
+  speech), `BATTLESNDS.SLF`, `Intro.slf` (German battle sounds and intro
+  films). The other archives (maps, tile sets, graphics, music) are the
+  same in both languages and can stay from GOG.
+
+The game data is copyrighted and is not part of this repository or its
+releases. An English build (for the plain GOG data) is planned for phase 9.
+
+You also need a **PowerPC Mac** with Mac OS 8.6–9.2.2 (tested: PowerBook G3
+333 MHz, Mac OS 9.2.2), 64 MB RAM or more, a screen larger than 640x480 at
+thousands of colours, about 1 GB free disk space (HFS or HFS+). Details:
+docs/requirements.md.
 
 Steps:
 
-1. **Get the data out of the GOG installer.** Download the offline
-   installer (`setup_jagged_alliance_2_*.exe`) from your GOG library and
-   either install it on Windows (or under Wine) or unpack it on Linux/macOS
-   with [innoextract](https://constexpr.org/innoextract/):
-
-   ```bash
-   innoextract --list-languages setup_jagged_alliance_2_*.exe
-   innoextract --language de --output-dir ja2-gog setup_jagged_alliance_2_*.exe
-   ```
-
-   Use the language code the first command lists for German. You need the
-   folder that holds `Ja2.ini` and `Data/` (23 `.slf` archives, about
-   930 MB, among them `German.slf`).
+1. **Get the data.** German CD: copy `Ja2.ini` and the `Data` folder from an
+   installed copy. GOG: download the offline installer
+   (`setup_jagged_alliance_2_*.exe`), install it on Windows (or under Wine)
+   or unpack it with [innoextract](https://constexpr.org/innoextract/)
+   (`innoextract --output-dir ja2-gog setup_jagged_alliance_2_*.exe`), then
+   replace the eight archives above with the German ones. In the end
+   `Data/` holds 23 `.slf` archives (about 930 MB) including `GERMAN.SLF`.
 2. **Copy it to the Mac** into one folder, for example
    `Macintosh HD:Games:JA2`: `Ja2.ini` and the complete `Data` folder
    (keep the names; upper/lower case does not matter). Any way works that
@@ -81,6 +87,9 @@ Steps:
    One-button mouse: Control-click is the right mouse button. For full
    screen set `display_mode=switch` in `options.cfg` (not tested yet).
 
+The German build is only tested with the German archives; the plain
+English GOG data is for the English build (phase 9).
+
 The game writes `Ja2.set` (settings) and `Data/Temp` into that folder.
 Problems: open an issue with what you did and what you saw (template
 *Playtest-Bug*).
@@ -93,7 +102,7 @@ Problems: open an issue with what you did and what you saw (template
   `powerpc-apple-macos` target built, CMake 3.10 or later, GNU Make, Ninja
 - The SDL2 fork for classic Mac OS: `git submodule update --init --recursive`
   (`retro68/third_party/sdl2macos9`)
-- The GOG data as above
+- The German game data as above
 - For tests: a PowerPC Mac with [macdbg](https://github.com/bertibertig/macppc-debug-interface)'s
   MacDbgAgent, and/or QEMU (`qemu-system-ppc`) with a Mac OS 9.2.2 disk image
 

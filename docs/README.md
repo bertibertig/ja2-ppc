@@ -7,7 +7,7 @@ binding rules for working on the port are in `../AGENTS.md` and
 | File | Contents |
 |---|---|
 | [plan.md](plan.md) | Goal, architecture, what the newer PPC ports give back, rendering decision, phases with exit criteria, milestones, testing |
-| [milestones/](milestones/) | One folder per milestone `mN.x`: machine, build, script, results (screenshots stay local: public repository) |
+| [milestones/](milestones/) | One folder per milestone `mN.x`: machine, build, script, PowerBook and winref screenshots |
 | [release-notes/](release-notes/) | Notes of each GitHub release (tag = milestone, e.g. `m3.4`) |
 | [findings.md](findings.md) | Technical findings: what broke, why, how it was solved; measurements |
 | [todo.md](todo.md) | Open work by category (playable, performance, polish, new features), "Start here" block |
