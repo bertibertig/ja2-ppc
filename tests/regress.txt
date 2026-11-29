@@ -1,0 +1,13 @@
+# The automatic regression suite (tools/regress.sh, docs/playtest.md "4. Automatische Tests").
+# One case per line:  <tier> <name> <script in tests/autotest/> <timeout s> [<regex>]
+#   tier   quick (every commit) or full (before a milestone)
+#   regex  extra line the run's log must contain (besides "result=pass")
+# The host runs the same scripts as the PowerBook (SGP_HOST_AUTOTEST in
+# tools/host/sgp_host.c). Bug reports become cases here: the replayed input
+# (tests/autotest/bugs/issue-N.txt) with a check that fails while the bug is there.
+
+quick smoke         smoke.txt          200
+quick phase2-menus  phase2-menus.txt   300
+quick phase3-laptop phase3-laptop.txt  500
+quick phase3-hire   phase3-hire.txt    500
+full  phase3-sites  phase3-sites.txt   1500

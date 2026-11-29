@@ -27,7 +27,8 @@ configure() {
         "-DCMAKE_TOOLCHAIN_FILE=$TOOLCHAIN_FILE" \
         "-DJA2_DATA_DIR=$DATA_DIR" \
         -DJA2_LANGUAGE=german \
-        -DJA2_DEBUG_BUILD=ON
+        -DJA2_DEBUG_BUILD=ON \
+        "-DJA2_MACDBG_DIR=${MACDBG_DIR:-}"
 }
 
 build() {

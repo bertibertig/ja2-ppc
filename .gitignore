@@ -7,3 +7,8 @@
 /.hw-out/
 /.winref-out/
 /local.env
+/.regress/
+/.playtest/
+# Milestone screenshots show copyrighted game art; the repository is public.
+/docs/milestones/**/*.png
+/.macdbg/

@@ -6,14 +6,31 @@ set -euo pipefail
 # the SDL platform layer, and runs it against a bundle. A debugging aid for
 # crashes and logic errors (gdb, fast turnaround); the Mac stays the
 # reference. See tools/host/sgp_host.c for the SGP_HOST_* variables.
+# --asan builds with AddressSanitizer (own object dir; from RA2 PPC, where
+# it found the random G3 crash); --build-only stops after linking.
 #
-#   tools/host_run.sh [--gdb] [BUNDLE]
+#   tools/host_run.sh [--gdb] [--asan] [--build-only] [BUNDLE]
 
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 GDB=0
-if [ "${1:-}" = "--gdb" ]; then GDB=1; shift; fi
+ASAN=0
+BUILD_ONLY=0
+while [ $# -gt 0 ]; do
+    case "$1" in
+        --gdb) GDB=1 ;;
+        --asan) ASAN=1 ;;
+        --build-only) BUILD_ONLY=1 ;;
+        --*) sed -n '3,13p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+        *) break ;;
+    esac
+    shift
+done
 BUNDLE="${1:-$ROOT/retro68/build-german-debug/JA2PPC Bundle}"
-OUT="${SGP_HOST_BUILD:-${TMPDIR:-/tmp}/ja2-host}"
+if [ "$ASAN" = 1 ]; then
+    OUT="${SGP_HOST_BUILD:-${TMPDIR:-/tmp}/ja2-host-asan}"
+else
+    OUT="${SGP_HOST_BUILD:-${TMPDIR:-/tmp}/ja2-host}"
+fi
 P="$ROOT/retro68"
 S="$P/Standard Gaming Platform"
 mkdir -p "$OUT/obj"
@@ -27,6 +44,11 @@ INC+=(-iquote "$OUT/case" -iquote "$P/win32-include" -idirafter "$P/win32-includ
 FLAGS=(-m32 -g -O0 -std=gnu99 -fshort-wchar -fcommon -finput-charset=ISO-8859-1 -w
        -Wno-error=implicit-int -Wno-error=incompatible-pointer-types -Wno-error=int-conversion
        -Wno-error=return-mismatch -DJA2 -DJA2_PPC -DJA2_LANGUAGE_GERMAN -DJA2_DEBUG_BUILD)
+SAN=()
+if [ "$ASAN" = 1 ]; then
+    SAN=(-fsanitize=address -fno-omit-frame-pointer)
+    FLAGS+=("${SAN[@]}")
+fi
 
 # Source lists from CMakeLists.txt (one quoted or bare path per line).
 mapfile -t SGP < <(sed -n '/^set(JA2_SGP_PORT_SOURCES/,/^)/p;/^set(JA2_SGP_ORIGINAL_SOURCES/,/^)/p' "$P/CMakeLists.txt" \
@@ -46,7 +68,8 @@ for f in "${SGP[@]}"; do compile "$S/$f" "$OUT/obj/sgp_$(echo "$f" | tr ' /' '__
 for f in "${GAME[@]}"; do compile "$P/$f" "$OUT/obj/game_$(echo "$f" | tr ' /' '__').o" -DPRECOMPILEDHEADERS; done
 compile "$P/Smacker/smacker.c" "$OUT/obj/smacker.o"
 compile "$ROOT/tools/host/sgp_host.c" "$OUT/obj/sgp_host.o"
-gcc -m32 -g -o "$OUT/ja2host" "${OBJS[@]}" -lm
+gcc -m32 -g "${SAN[@]}" -o "$OUT/ja2host" "${OBJS[@]}" -lm
+[ "$BUILD_ONLY" = 1 ] && exit 0
 
 if [ "$GDB" = 1 ]; then
     exec env SGP_ROOT="$BUNDLE" gdb -batch -ex run -ex bt -ex 'info registers eip' --args "$OUT/ja2host"

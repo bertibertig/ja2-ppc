@@ -126,8 +126,8 @@ static void QueueAudio( Smack *pSmack )
 	}
 	if ( size > pSlot->uiCapacity )
 	{
-		free( pSlot->pData );
-		pSlot->pData = (unsigned char *)malloc( size );
+		SGPHeldFree( pSlot->pData );
+		pSlot->pData = (unsigned char *)SGPHeldMalloc( size );
 		pSlot->uiCapacity = pSlot->pData ? size : 0;
 		if ( !pSlot->pData )
 		{

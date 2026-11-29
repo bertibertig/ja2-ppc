@@ -309,6 +309,16 @@ extern SGPCursorPosProc gpSGPGetCursorPos;
 BOOL GetCursorPos(LPPOINT point);
 void GlobalMemoryStatus(MEMORYSTATUS *status);
 
+/* Port only (from RA2 PPC dsound.cpp): with virtual memory on, a page fault
+   at interrupt time (Sound Manager callbacks, the Time Manager timer)
+   while the File Manager is busy hangs the Mac. SGPHoldApplication holds
+   the application's code and globals once; SGPHeldMalloc/SGPHeldFree
+   allocate blocks the Sound Manager reads or interrupt code writes, held
+   while they exist. Without VM (and on the host) they are malloc/free. */
+void SGPHoldApplication(void);
+void *SGPHeldMalloc(size_t size);
+void SGPHeldFree(void *block);
+
 
 /* Window messages and hooks. */
 BOOL PeekMessage(MSG *message, HWND window, UINT first, UINT last, UINT remove);

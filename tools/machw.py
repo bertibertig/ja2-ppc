@@ -33,6 +33,13 @@ except ImportError:
 
 PROJECT = "ja2"
 APP = "JA2PPC"
+# The macdbg project per target: the QEMU VM (tools/os9-emu.sh agent-start)
+# keeps the game in another folder than the PowerBook.
+TARGET_PROJECTS = {"qemu-os9": "ja2-qemu"}
+
+
+def project_name(args):
+    return args.project or TARGET_PROJECTS.get(args.machine or "", PROJECT)
 
 
 def run_call(args):
@@ -44,7 +51,7 @@ def run_call(args):
             print(f"unknown macdbg tool {pairs[index]} (python3 -m macdbg --help)")
             continue
         if "project" in spec.params:
-            arguments.setdefault("project", PROJECT)
+            arguments.setdefault("project", project_name(args))
         elif "target" in spec.params and args.machine:
             arguments.setdefault("target", args.machine)
         try:
@@ -54,7 +61,7 @@ def run_call(args):
 
 
 def project_and_target(args):
-    p = config.project(PROJECT)
+    p = config.project(project_name(args))
     return p, config.target(args.machine or p["target"])
 
 
@@ -70,6 +77,17 @@ def run_autotest(args):
     if not os.path.isfile(os.path.join(build_dir, APP + " Bundle", "options.cfg")):
         p.setdefault("options", "retro68/options.cfg")
     print(ops.OPS["agent_update"].func(target=t["id"]))
+    # --put: files into the project's Mac folder before the start (from
+    # RA2 PPC), e.g. a fixed Ja2.set, so that a run does not depend on the
+    # settings the game saved in the previous one.
+    for item in args.put:
+        local, _, name = item.partition("=")
+        local = os.path.abspath(local)
+        if not os.path.isfile(local):
+            sys.exit(f"--put: missing {local}")
+        remote = p["mac_dir"].rstrip("/") + "/" + (name or os.path.basename(local))
+        print(json.dumps(ops.OPS["put"].func(target=t["id"], local=local, remote=remote, raw=True),
+                         default=str))
     result = ops_autotest.run_autotest(t, p, os.path.abspath(args.script), binary, overrides,
                                        args.out, args.max_wait, args.capture,
                                        progress=lambda text: print(text, flush=True))
@@ -86,6 +104,8 @@ def run_autotest(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--project", default=None,
+                        help="macdbg project (default: ja2, ja2-qemu for --target qemu-os9)")
     parser.add_argument("--machine", "--target", dest="machine", default=None,
                         help="macdbg target (default: the project's)")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -97,6 +117,9 @@ def main():
     autotest.add_argument("--out", default=os.path.join(ROOT, ".hw-out"))
     autotest.add_argument("--set", action="append", default=[], metavar="KEY=VALUE",
                           help="extra options.cfg entries, e.g. skip_intros=1")
+    autotest.add_argument("--put", action="append", default=[], metavar="LOCAL[=NAME]",
+                          help="upload a file into the Mac folder first (raw bytes; NAME default "
+                               "its own name), e.g. tests/settings/Ja2.set")
     autotest.add_argument("--capture", type=int, default=0, metavar="SECONDS",
                           help="record the Cam Link in parallel")
     autotest.add_argument("--video-device", default="/dev/video0")

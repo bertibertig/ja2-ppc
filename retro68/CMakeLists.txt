@@ -5,6 +5,12 @@ set(JA2_DATA_DIR "" CACHE PATH "JA2 installation directory containing Data/")
 set(JA2_LANGUAGE "german" CACHE STRING "JA2 data language (english or german)")
 option(JA2_DEBUG_BUILD "Write a detailed runtime debug log" ON)
 option(JA2_PROFILE "Build the frame profiler and write JA2PROF.csv" OFF)
+# macdbg's client library (macppc-debug-interface/client): live log,
+# checkpoints, variables and commands for the host (ja2_macdbg.c). Empty:
+# the debug channel is compiled out. tools/build-german-debug.sh passes
+# local.env's MACDBG_DIR.
+set(JA2_MACDBG_DIR "" CACHE PATH "macppc-debug-interface checkout (macdbg client library)")
+option(JA2_MACDBG_PROFILE "Instrument the game for macdbg's function profiler" OFF)
 set_property(CACHE JA2_LANGUAGE PROPERTY STRINGS english german)
 
 string(TOLOWER "${JA2_LANGUAGE}" JA2_LANGUAGE_LOWER)
@@ -37,6 +43,7 @@ set(JA2_SGP_PORT_SOURCES
     "${JA2_SGP_DIR}/sgp_sdl.c"
     "${JA2_SGP_DIR}/sgp_mss.c"
     "${JA2_SGP_DIR}/sgp_smack.c"
+    "${JA2_SGP_DIR}/sgp_alloc.c"
 )
 set(JA2_SGP_ORIGINAL_SOURCES
     "${JA2_SGP_DIR}/DEBUG.C"
@@ -268,6 +275,8 @@ add_application(JA2PPC
     ja2_options.h
     ja2_prof.c
     ja2_prof.h
+    ja2_macdbg.c
+    ja2_macdbg.h
     Smacker/smacker.c
     Smacker/smacker.h
     sdl2_gl_stub.c
@@ -280,6 +289,9 @@ set_target_properties(JA2PPC PROPERTIES
     LINK_FLAGS "-Wl,-gc-sections"
 )
 target_link_sdl2_classic(JA2PPC)
+# HideMenuBar/ShowMenuBar (MenusLib, Mac OS 8.5 and later) and the Display
+# Manager (DisplayLib) for options.cfg display_mode=switch (as RA2 PPC).
+target_link_libraries(JA2PPC MenusLib DisplayLib)
 if(JA2_LANGUAGE_LOWER STREQUAL "german")
     target_compile_definitions(JA2PPC PRIVATE JA2_LANGUAGE_GERMAN=1)
 else()
@@ -290,6 +302,18 @@ if(JA2_DEBUG_BUILD)
 endif()
 if(JA2_PROFILE)
     target_compile_definitions(JA2PPC PRIVATE JA2_PROFILE=1)
+endif()
+if(JA2_MACDBG_DIR)
+    if(NOT EXISTS "${JA2_MACDBG_DIR}/client/macdbg.c")
+        message(FATAL_ERROR "JA2_MACDBG_DIR has no client/macdbg.c: ${JA2_MACDBG_DIR}")
+    endif()
+    add_subdirectory("${JA2_MACDBG_DIR}/client" macdbg)
+    target_link_libraries(JA2PPC macdbg)
+    target_compile_definitions(JA2PPC PRIVATE JA2_MACDBG=1)
+    if(JA2_MACDBG_PROFILE)
+        target_compile_options(JA2PPC PRIVATE -finstrument-functions
+            -finstrument-functions-exclude-file-list=macdbg)
+    endif()
 endif()
 
 # Stage 2 of the SDL2 rendering backend migration: a standalone smoke-test

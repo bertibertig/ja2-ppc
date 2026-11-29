@@ -13,6 +13,11 @@ set -euo pipefail
 #   tools/winref.sh move X Y          move the mouse
 #   tools/winref.sh key KEY...        xdotool key names (Escape, Return, F1, ctrl+s)
 #   tools/winref.sh type TEXT         type text
+#   tools/winref.sh down|up X Y [btn] press/release a button (drags)
+#   tools/winref.sh run SCRIPT        play a tests/autotest/*.txt script on the
+#                                     original (from RA2 PPC's ra2ref.sh run):
+#                                     same waits, clicks, keys and shots; shots
+#                                     land in WINREF_OUT_DIR/<script name>/
 #   tools/winref.sh view              live read-only window for watching
 #   tools/winref.sh status|stop|reset
 #
@@ -117,6 +122,56 @@ cmd_view() {
     echo "winref: viewer started (pid $!)"
 }
 
+# SDL key names of the autotest scripts -> xdotool keysyms.
+xkey() {
+    case "$1" in
+        Return) echo Return ;; Escape) echo Escape ;; Space) echo space ;;
+        Backspace) echo BackSpace ;; Tab) echo Tab ;; Delete) echo Delete ;;
+        PageUp) echo Prior ;; PageDown) echo Next ;;
+        ?) echo "${1,,}" ;;
+        *) echo "$1" ;;
+    esac
+}
+
+cmd_run() {
+    # The autotest format (retro68/ja2_autotest.c). The reference cannot see
+    # the game's screen id or log, so expect/file are skipped, waitfor waits
+    # 3 s, wait_log waits its time limit (default 5 s); seed/warp/mark/
+    # timeout/frames only log. Times are milliseconds as on the Mac.
+    local script=$1 cmd rest out
+    running || die "not running"
+    [[ -f "$script" ]] || die "no script $script"
+    out="$OUT_DIR/$(basename "$script" .txt)"
+    mkdir -p "$out"
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        line=${line%%#*}
+        line=${line%$'\r'}
+        read -r cmd rest <<<"$line"
+        case "$cmd" in
+            "") ;;
+            wait) sleep "$(awk -v ms="$rest" 'BEGIN { printf "%.3f", ms / 1000 }')" ;;
+            waitfor) sleep 3 ;;
+            wait_log) set -- $rest; sleep "$(awk -v ms="${2:-5000}" 'BEGIN { printf "%.3f", ms / 1000 }')" ;;
+            key) set -- $rest
+                 if [[ -n "${2:-}" ]]; then
+                     xd keydown "$(xkey "$1")"; sleep "$(awk -v ms="$2" 'BEGIN { printf "%.3f", ms / 1000 }')"; xd keyup "$(xkey "$1")"
+                 else
+                     xd key --delay 80 "$(xkey "$1")"
+                 fi ;;
+            click) set -- $rest; b=${3:-1}; [ "$b" = right ] && b=3
+                   xd mousemove --sync "$1" "$2" click "$b" ;;
+            move) set -- $rest; xd mousemove --sync "$1" "$2" ;;
+            down|up) set -- $rest; b=${3:-1}; [ "$b" = right ] && b=3
+                     xd mousemove --sync "$1" "$2" "mouse$cmd" "$b" ;;
+            shot) cmd_shot "$out/$rest.png" >/dev/null; echo "winref: shot $out/$rest.png" ;;
+            log|mark) echo "winref: $rest" ;;
+            expect|file|expect_exit|seed|warp|timeout|frames) echo "winref: skipped $cmd $rest" ;;
+            quit) break ;;
+            *) die "unknown script command: $cmd" ;;
+        esac
+    done <"$script"
+}
+
 cmd_stop() {
     pkill -f "^ffplay .*-i $DISP\$" 2>/dev/null || true
     WINEPREFIX="$PREFIX" wineserver -k 2>/dev/null || true
@@ -134,9 +189,12 @@ case "${1:-}" in
     move) running || die "not running"; xd mousemove --sync "$2" "$3" ;;
     key) running || die "not running"; shift; xd key --delay 80 "$@" ;;
     type) running || die "not running"; shift; xd type --delay 60 -- "$*" ;;
+    down|up) running || die "not running"; b=${4:-1}; [ "$b" = right ] && b=3
+             xd mousemove --sync "$2" "$3" "mouse$1" "$b" ;;
+    run) shift; cmd_run "$1" ;;
     view) cmd_view ;;
     status) if running; then echo "Xvfb $DISP up"; pgrep -af '[Jj]a2\.exe' || echo "ja2.exe not running"; else echo "stopped"; fi ;;
     stop) cmd_stop ;;
     reset) cmd_stop; rm -rf "$GAME"; echo "winref: game copy removed (prefix kept)" ;;
-    *) sed -n '4,23p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
+    *) sed -n '4,28p' "$0" | sed 's/^# \{0,1\}//'; exit 1 ;;
 esac

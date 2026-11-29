@@ -256,14 +256,16 @@ char *AIL_last_error(void)
     return gLastError;
 }
 
+/* "Lock" as in Miles: memory the mixer reads at interrupt time; held in
+   physical memory while virtual memory is on. */
 void *AIL_mem_alloc_lock(U32 size)
 {
-    return malloc(size);
+    return SGPHeldMalloc(size);
 }
 
 void AIL_mem_free_lock(void *ptr)
 {
-    free(ptr);
+    SGPHeldFree(ptr);
 }
 
 S32 AIL_waveOutOpen(HDIGDRIVER *drvr, LPHWAVEOUT *lphWaveOut, S32 wDeviceID, LPWAVEFORMAT lpFormat)
@@ -460,7 +462,7 @@ void AIL_release_sample_handle(HSAMPLE S)
 
 void AIL_init_sample(HSAMPLE S)
 {
-    free(S->decoded);
+    SGPHeldFree(S->decoded);
     S->decoded = NULL;
     S->data = NULL;
     S->length = 0;
@@ -483,11 +485,11 @@ S32 AIL_set_named_sample_file(HSAMPLE S, C8 const *file_type_suffix, void const 
         SetError("not a RIFF/WAVE image");
         return 0;
     }
-    free(S->decoded);
+    SGPHeldFree(S->decoded);
     S->decoded = NULL;
     if (IsIMA(&info)) {
         U32 frames = IMAFrames(info.data_len, info.block_size, info.channels);
-        S->decoded = (short *)malloc(frames * (U32)info.channels * 2 + 2);
+        S->decoded = (short *)SGPHeldMalloc(frames * (U32)info.channels * 2 + 2);
         if (!S->decoded) {
             SetError("out of memory");
             return 0;
@@ -511,7 +513,7 @@ S32 AIL_set_named_sample_file(HSAMPLE S, C8 const *file_type_suffix, void const 
     if (info.bits == 16) {
         /* The Sound Manager plays big-endian 16-bit samples. soundman.c
            hands the same cached image to every play, so convert a copy. */
-        S->decoded = (short *)malloc(info.data_len + 2);
+        S->decoded = (short *)SGPHeldMalloc(info.data_len + 2);
         if (!S->decoded) {
             SetError("out of memory");
             return 0;
@@ -816,7 +818,7 @@ HSTREAM AIL_open_stream(HDIGDRIVER dig, char const *filename, S32 stream_mem)
     /* The data chunk's size comes from its header, not the 512 bytes read. */
     info.data_len = LE32(header + dataOffset - 4);
     for (index = 0; index < SGP_MSS_STREAM_BUFFERS; ++index) {
-        if (!stream->buffer[index] && !(stream->buffer[index] = (unsigned char *)malloc(SGP_MSS_STREAM_CHUNK))) {
+        if (!stream->buffer[index] && !(stream->buffer[index] = (unsigned char *)SGPHeldMalloc(SGP_MSS_STREAM_CHUNK))) {
             SetError("out of memory");
             return NULL;
         }

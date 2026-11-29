@@ -29,6 +29,10 @@ void SGPPlatformShutdown(void);
    writes it directly), without converting the SGP frame buffer. */
 void SGPPlatformPresentWindowSurface(const char *name);
 
+/* Hands the CPU to other processes during long loads at most every
+   load_yield_ticks (options.cfg); called by the file layer. */
+void SGPPlatformLoadYield(void);
+
 #ifdef __cplusplus
 }
 #endif

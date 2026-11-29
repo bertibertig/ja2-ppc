@@ -1,0 +1,37 @@
+name: Playtest-Bug
+description: Ein Fehler beim Anspielen des Ports (docs/playtest.md)
+labels: [playtest, bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Was ist passiert?
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Was hätte passieren sollen?
+      description: Wie im Windows-Original oder Erwartung
+  - type: textarea
+    id: where
+    attributes:
+      label: Wo und wann?
+      description: Bildschirm (Menü, Laptop, Seite ...), Spieltag, was davor getan
+  - type: dropdown
+    id: often
+    attributes:
+      label: Wie oft?
+      options: [immer, manchmal, einmal]
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Schwere
+      options: ["1 Absturz/Hänger", "2 Spiel falsch", "3 Grafik/Ton/Text", "4 Bedienung/Tempo"]
+    validations:
+      required: true
+  - type: input
+    id: session
+    attributes:
+      label: Session / Version
+      description: ".playtest/<session> (tools/playtest.sh list) oder der Commit; PowerBook/VM"

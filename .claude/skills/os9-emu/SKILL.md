@@ -80,3 +80,18 @@ The pm8500 opens a second window for its AV video card; the default
 - The hfsutils steps need the emulator stopped; never deploy while it runs.
 - `run` stops QEMU hard, so the next boot runs a silent disk check first;
   allow extra time.
+
+## macdbg agent VM (since m3.4)
+
+`tools/os9-emu.sh agent-start` builds a separate working copy
+(`$EMU_WORK_DIR/ja2-agent/`), puts the build and `Data/` into `:JA2-PPC`,
+MacDbgAgent (from `MACDBG_DIR`) into Startup Items and boots QEMU detached
+with the agent's ports forwarded (127.0.0.1:12121, 2122-2129, 11984). Then
+use macdbg against target `qemu-os9` (project `ja2-qemu`):
+`tools/machw.py --target qemu-os9 autotest tests/autotest/<x>.txt`,
+`tools/regress.sh --emu`, `screenshot`, `dbg_cmd`. Stop with
+`agent-stop`. `install` and `gui` write the base image shared by all
+ports and refuse to unless `EMU_WRITE_BASE=1`.
+
+`tools/os9-emu.sh play` boots the playtest image in a window
+(`tools/playtest.sh`).

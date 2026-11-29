@@ -137,7 +137,24 @@ edited.
 - `sgp_sdl.c`: the only SGP file that uses SDL. Turns SDL events into those
   hooks with Windows virtual-key and scan codes (German layout;
   Control-click = right button for one-button mice), presents each flipped
-  frame (RGB555 -> window format), Command-Q quits.
+  frame, Command-Q quits. Present (m3.4, from RA2 PPC): one `CopyBits` per
+  changed rectangle from a PixMap over the RGB555 front buffer straight
+  into the window port (`direct_present=copybits`, default; QuickDraw
+  converts to the screen depth); `direct_present=sdl` keeps the old
+  SDL_BlitSurface + UpdateWindowSurfaceRects path. Screenshots come from
+  the front buffer. Optional `display_mode=switch`: Display Manager to
+  640x480, menu bar and Control Strip hidden, restored on quit.
+- Yielding (m3.4): SDL patch 0003 lets `WaitNextEvent` give the Finder
+  `yield_ticks` (600) when idle; `SGPPlatformLoadYield` calls
+  `WaitNextEvent(0, ...)` every `load_yield_ticks` (12) during file opens
+  and reads, so macdbg and the Finder stay alive during long loads.
+- Interrupt-time memory (m3.4): `SGPHoldApplication` holds code and data
+  with `HoldMemory` when virtual memory is on; Sound Manager buffers come
+  from `SGPHeldMalloc`. Never touch unheld memory from a Sound Manager
+  callback or the Time Manager task.
+- Allocator (m3.4): `sgp_alloc.c` replaces Retro68's one-NewPtr-per-block
+  malloc with 16-byte size classes up to 1 KB from 256 KB chunks (Mac
+  build only).
 - `sgp_mss.c`: the Miles 2D API under the original `soundman.c`, on the
   Sound Manager (one reused channel per sample/stream, PCM 8/16-bit;
   streams read the WAV from the SLF library in 64 KB buffers). 16-bit PCM
@@ -159,9 +176,11 @@ edited.
   include `sgp_win32.h`. Port files include Mac/SDL headers before
   `sgp_win32.h`; its `ShowCursor`/`ShowWindow` macros clash with the
   Toolbox otherwise.
-- Debugging: `tools/host_run.sh [--gdb]` builds the same sources as a
+- Debugging: `tools/host_run.sh [--gdb] [--asan] [--build-only]` builds the same sources as a
   32-bit headless Linux program (`tools/host/sgp_host.c`: scripted input,
-  PPM screenshots, ~10 ms per frame). It finds logic errors quickly; byte
+  PPM screenshots, ~10 ms per frame; `SGP_HOST_AUTOTEST=<script>` runs
+  the same autotest scripts as the PowerBook, which `tools/regress.sh`
+  uses). It finds logic errors quickly; byte
   order and Toolbox issues only show on the Mac.
 
 ### Standard Gaming Platform layer (Phase 1, 2026-10-28)
@@ -172,7 +191,11 @@ edited.
   (language from `JA2_LANGUAGE`).
 - `sgp_win32.h/.c`: the Win32 subset the SGP calls (CreateFile/ReadFile/
   SetFilePointer, Find*, directories, attributes, file times), on stdio
-  with 64 KB buffers and the File Manager. Game paths stay in Windows form
+  with 64 KB buffers and the File Manager. Since m3.4 (from RA2 PPC):
+  read-only opens use `HOpenDF` with `fsRdPerm` (a second open of an open
+  SLF works), a probe cache remembers missing paths, folder listings
+  (indexed `PBGetCatInfo`) and parks 8 closed read handles; every write,
+  create, delete, move or attribute change calls `FileCacheInvalidate`. Game paths stay in Windows form
   and map below the application folder (`..\\Ja2.ini`, `Data\\...`).
 - `sgp_platform.h` (included by `Types.h` under JA2_PPC): MSVC-compatible
   `rand()`/`RAND_MAX` 0x7fff (the original `Random()` and save games
@@ -281,8 +304,9 @@ staged replacement order. Since Phase 2 the only SDL user is
   surface (menu, credits, cursor compositing, decoded intro frames),
   regardless of the actual display depth SDL2 detects from the active
   `GDevice` (16 or 32-bit). Only the final present step
-  (`SDL_BlitSurface` onto `SDL_GetWindowSurface()`) may convert to the real
-  display format; do not hand-roll RGB555 byte-order/packing code in game
+  (since m3.4 a `CopyBits` from the RGB555 front buffer into the window
+  port, or `SDL_BlitSurface` onto `SDL_GetWindowSurface()` with
+  `direct_present=sdl`) may convert to the real display format; do not hand-roll RGB555 byte-order/packing code in game
   code. This is the documented fix for the PowerBook G3 Lombard mismatch
   (16-bit LCD panel, 32-bit VGA output).
 - Vendor the SDL2 fork under `retro68/` and build it as a wrapped external

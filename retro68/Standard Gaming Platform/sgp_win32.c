@@ -39,6 +39,8 @@ typedef struct {
     long bufferStart;       /* file offset of buffer[0] */
     size_t bufferLength;    /* valid bytes in buffer */
     long position;          /* the Win32 file pointer */
+    int parkable;           /* read-only: CloseHandle parks it (below) */
+    char path[SGP_HOST_PATH];
 } SGPFile;
 
 typedef struct {
@@ -48,6 +50,82 @@ typedef struct {
 
 static SGPPath gCurrentDirectory;
 static DWORD gLastError;
+
+/* sgp_sdl.c (tools/host/sgp_host.c on the host): lets other processes run
+   during long loads. */
+void SGPPlatformLoadYield(void);
+static void FileCacheInvalidate(void);
+
+/* ------------------------------------------------------------------------
+   Memory touched at interrupt time (sgp_win32.h) */
+
+#if defined(macintosh)
+#include <Gestalt.h>
+
+extern char _text[], _etext[], _data[], _end[];
+
+static int gHoldMemory = -1; /* -1: not checked yet */
+
+static int HoldNeeded(void)
+{
+    if (gHoldMemory < 0) {
+        long vm = 0;
+
+        gHoldMemory = Gestalt(gestaltVMAttr, &vm) == noErr && (vm & (1L << gestaltVMPresent)) != 0;
+    }
+    return gHoldMemory;
+}
+
+void SGPHoldApplication(void)
+{
+    static int done;
+    OSErr code, data;
+
+    if (done || !HoldNeeded())
+        return;
+    done = 1;
+    code = HoldMemory(_text, (unsigned long)(_etext - _text));
+    data = HoldMemory(_data, (unsigned long)(_end - _data));
+    DebugLog("SGP: virtual memory on; code %lu KB (%d) and data %lu KB (%d) held",
+             (unsigned long)(_etext - _text) / 1024, (int)code,
+             (unsigned long)(_end - _data) / 1024, (int)data);
+}
+#else
+void SGPHoldApplication(void)
+{
+}
+#endif
+
+/* A 16-byte header keeps the block's size (and the alignment). */
+#define SGP_HELD_HEADER 16
+
+void *SGPHeldMalloc(size_t size)
+{
+    unsigned char *block = (unsigned char *)malloc(size + SGP_HELD_HEADER);
+
+    if (block == NULL)
+        return NULL;
+    *(size_t *)block = size;
+#if defined(macintosh)
+    if (HoldNeeded())
+        HoldMemory(block, (unsigned long)(size + SGP_HELD_HEADER));
+#endif
+    return block + SGP_HELD_HEADER;
+}
+
+void SGPHeldFree(void *pointer)
+{
+    unsigned char *block;
+
+    if (pointer == NULL)
+        return;
+    block = (unsigned char *)pointer - SGP_HELD_HEADER;
+#if defined(macintosh)
+    if (HoldNeeded())
+        UnholdMemory(block, (unsigned long)(*(size_t *)block + SGP_HELD_HEADER));
+#endif
+    free(block);
+}
 
 /* ------------------------------------------------------------------------
    MSVC runtime rand() (see sgp_platform.h) */
@@ -389,6 +467,44 @@ int SGPTranslatePath(LPCSTR windowsPath, char *output, size_t outputSize)
     return ParsePath(windowsPath, &path) && HostPath(&path, output, outputSize);
 }
 
+/* Opens a file for reading (from RA2 PPC win32_file.c). Retro68's open()
+   asks the File Manager for read/write permission whatever the mode says,
+   and the File Manager grants that to one path of a file only: a second
+   open of a file that is already open (an SLF library the game holds, an
+   existence probe on it) fails with opWrErr. fsRdPerm may be shared by any
+   number of paths; the stdio stream sits on its refNum (fd = refNum + 10,
+   Retro68's libretro/syscalls.c). */
+static FILE *OpenRead(const char *hostPath)
+{
+#if defined(macintosh)
+    Str255 name;
+    short refNum;
+    size_t length = strlen(hostPath);
+    FILE *file;
+
+    if (length > 255)
+        return NULL;
+    name[0] = (unsigned char)length;
+    memcpy(name + 1, hostPath, length);
+    if (HOpenDF(0, 0, name, fsRdPerm, &refNum) != noErr &&
+        HOpen(0, 0, name, fsRdPerm, &refNum) != noErr)
+        return NULL;
+    file = fdopen(refNum + 10, "rb");
+    if (file == NULL)
+        FSClose(refNum);
+    return file;
+#else
+    return fopen(hostPath, "rb");
+#endif
+}
+
+static FILE *ProbeRead(const char *hostPath, int parked);
+
+static int IsReadMode(const char *mode)
+{
+    return mode[0] == 'r' && strchr(mode, '+') == NULL;
+}
+
 FILE *SGPFOpen(const char *windowsPath, const char *mode)
 {
     char hostPath[SGP_HOST_PATH];
@@ -396,7 +512,160 @@ FILE *SGPFOpen(const char *windowsPath, const char *mode)
     if (!SGPTranslatePath(windowsPath, hostPath, sizeof(hostPath))) {
         return NULL;
     }
+    SGPPlatformLoadYield();
+    if (IsReadMode(mode))
+        return ProbeRead(hostPath, 0);
+    FileCacheInvalidate();
     return fopen(hostPath, mode);
+}
+
+/* ------------------------------------------------------------------------
+   File probe cache (from RA2 PPC win32_file.c, docs/plan.md m3.4)
+
+   The SGP probes for files a lot (FileExistsNoDB, CreateFile's existence
+   check, the same name first as a loose file, then in the libraries):
+   ~4,100 opens before the main menu (findings.md "Loading times"), each a
+   catalog lookup on Mac OS 9 (RA2 measured ~0.4 ms for a missing name and
+   ~1.8 ms for a present one on the PowerBook). Three caches keep the
+   results the same and skip the File Manager:
+   - on the Mac, listings of the folders probed (ListedMissing): a name not
+     in its folder is missing without a lookup;
+   - the host paths found missing for reading;
+   - the last SGP_PARKED read-only files CloseHandle closed: still open,
+     taken again by the next read-only CreateFile of the same path.
+   Every write, create, delete, move, copy or attribute change through this
+   layer empties all three. */
+#define SGP_MISS_SLOTS 4096 /* power of two; filled to 3/4 at most */
+#define SGP_PARKED 8
+
+static char *gMissing[SGP_MISS_SLOTS];
+static int gMissingCount;
+
+typedef struct {
+    FILE *file;
+    char path[SGP_HOST_PATH];
+} SGPParked;
+
+static SGPParked gParked[SGP_PARKED];
+static int gParkedCount;
+
+static unsigned long HashPath(const char *path)
+{
+    unsigned long hash = 0x811C9DC5UL;
+
+    for (; *path; ++path)
+        hash = ((hash ^ (unsigned char)tolower((unsigned char)*path)) * 0x01000193UL) & 0xFFFFFFFFUL;
+    return hash;
+}
+
+static int IsMissing(const char *path)
+{
+    unsigned long slot = HashPath(path) & (SGP_MISS_SLOTS - 1);
+
+    while (gMissing[slot] != NULL) {
+        if (strcmp(gMissing[slot], path) == 0)
+            return 1;
+        slot = (slot + 1) & (SGP_MISS_SLOTS - 1);
+    }
+    return 0;
+}
+
+static void ClearMissing(void)
+{
+    int slot;
+
+    if (gMissingCount == 0)
+        return;
+    for (slot = 0; slot < SGP_MISS_SLOTS; ++slot) {
+        free(gMissing[slot]);
+        gMissing[slot] = NULL;
+    }
+    gMissingCount = 0;
+}
+
+static void AddMissing(const char *path)
+{
+    unsigned long slot;
+    size_t length = strlen(path);
+
+    if (gMissingCount >= SGP_MISS_SLOTS * 3 / 4)
+        ClearMissing();
+    slot = HashPath(path) & (SGP_MISS_SLOTS - 1);
+    while (gMissing[slot] != NULL) {
+        if (strcmp(gMissing[slot], path) == 0)
+            return;
+        slot = (slot + 1) & (SGP_MISS_SLOTS - 1);
+    }
+    gMissing[slot] = (char *)malloc(length + 1);
+    if (gMissing[slot] != NULL) {
+        memcpy(gMissing[slot], path, length + 1);
+        ++gMissingCount;
+    }
+}
+
+static FILE *TakeParked(const char *path)
+{
+    int index;
+
+    for (index = 0; index < gParkedCount; ++index) {
+        if (strcmp(gParked[index].path, path) == 0) {
+            FILE *file = gParked[index].file;
+
+            memmove(&gParked[index], &gParked[index + 1],
+                    (size_t)(gParkedCount - index - 1) * sizeof(gParked[0]));
+            --gParkedCount;
+            clearerr(file);
+            return file;
+        }
+    }
+    return NULL;
+}
+
+static void Park(FILE *file, const char *path)
+{
+    if (gParkedCount == SGP_PARKED) {
+        fclose(gParked[SGP_PARKED - 1].file);
+        --gParkedCount;
+    }
+    memmove(&gParked[1], &gParked[0], (size_t)gParkedCount * sizeof(gParked[0]));
+    gParked[0].file = file;
+    strcpy(gParked[0].path, path);
+    ++gParkedCount;
+}
+
+#if defined(macintosh)
+static int ListedMissing(const char *hostPath);
+static void ClearListings(void);
+#endif
+
+static void FileCacheInvalidate(void)
+{
+#if defined(macintosh)
+    ClearListings();
+#endif
+    ClearMissing();
+    while (gParkedCount > 0)
+        fclose(gParked[--gParkedCount].file);
+}
+
+/* OpenRead through the caches; `parked` allows taking a parked file
+   (unbuffered: only for CreateFile's handles, not for stdio callers). */
+static FILE *ProbeRead(const char *hostPath, int parked)
+{
+    FILE *file;
+
+    if (IsMissing(hostPath))
+        return NULL;
+#if defined(macintosh)
+    if (ListedMissing(hostPath))
+        return NULL;
+#endif
+    if (parked && (file = TakeParked(hostPath)) != NULL)
+        return file;
+    file = OpenRead(hostPath);
+    if (file == NULL)
+        AddMissing(hostPath);
+    return file;
 }
 
 /* ------------------------------------------------------------------------
@@ -404,7 +673,7 @@ FILE *SGPFOpen(const char *windowsPath, const char *mode)
 
 static int Exists(const char *hostPath)
 {
-    FILE *file = fopen(hostPath, "rb");
+    FILE *file = OpenRead(hostPath);
 
     if (file != NULL) {
         fclose(file);
@@ -426,10 +695,31 @@ HANDLE CreateFile(LPCSTR name, DWORD access, DWORD share, void *security,
     (void)security;
     (void)flags;
     (void)templateFile;
+    SGPPlatformLoadYield();
     if (!SGPTranslatePath(name, hostPath, sizeof(hostPath))) {
         gLastError = ERROR_PATH_NOT_FOUND;
         return INVALID_HANDLE_VALUE;
     }
+    if (!(access & GENERIC_WRITE) && creation == OPEN_EXISTING) {
+        /* Read-only: one (cached) open is the existence test as well. */
+        file = ProbeRead(hostPath, 1);
+        if (file == NULL) {
+            gLastError = ERROR_FILE_NOT_FOUND;
+            return INVALID_HANDLE_VALUE;
+        }
+        setvbuf(file, NULL, _IONBF, 0);
+        handle = (SGPFile *)calloc(1, sizeof(*handle));
+        if (handle == NULL) {
+            fclose(file);
+            return INVALID_HANDLE_VALUE;
+        }
+        handle->file = file;
+        handle->parkable = 1;
+        strcpy(handle->path, hostPath);
+        gLastError = ERROR_SUCCESS;
+        return (HANDLE)handle;
+    }
+    FileCacheInvalidate();
     exists = Exists(hostPath);
     switch (creation) {
     case CREATE_NEW:
@@ -461,7 +751,7 @@ HANDLE CreateFile(LPCSTR name, DWORD access, DWORD share, void *security,
         mode = (access & GENERIC_WRITE) ? "r+b" : "rb";
         break;
     }
-    file = fopen(hostPath, mode);
+    file = IsReadMode(mode) ? OpenRead(hostPath) : fopen(hostPath, mode);
     if (file == NULL) {
         gLastError = ERROR_ACCESS_DENIED;
         return INVALID_HANDLE_VALUE;
@@ -547,6 +837,7 @@ BOOL ReadFile(HANDLE handle, void *buffer, DWORD count, LPDWORD bytesRead, void 
     if (file == NULL) {
         return FALSE;
     }
+    SGPPlatformLoadYield();
     done = BufferedRead(file, (unsigned char *)buffer, count);
     if (bytesRead) {
         *bytesRead = (DWORD)done;
@@ -636,7 +927,10 @@ BOOL CloseHandle(HANDLE handle)
     if (file == NULL) {
         return FALSE;
     }
-    fclose(file->file);
+    if (file->parkable)
+        Park(file->file, file->path);
+    else
+        fclose(file->file);
     free(file->buffer);
     free(file);
     return TRUE;
@@ -652,6 +946,7 @@ BOOL CopyFile(LPCSTR source, LPCSTR destination, BOOL failIfExists)
     size_t count;
     BOOL ok = TRUE;
 
+    FileCacheInvalidate();
     if (!SGPTranslatePath(source, from, sizeof(from)) ||
         !SGPTranslatePath(destination, to, sizeof(to))) {
         return FALSE;
@@ -660,7 +955,7 @@ BOOL CopyFile(LPCSTR source, LPCSTR destination, BOOL failIfExists)
         gLastError = ERROR_FILE_EXISTS;
         return FALSE;
     }
-    input = fopen(from, "rb");
+    input = OpenRead(from);
     if (input == NULL) {
         gLastError = ERROR_FILE_NOT_FOUND;
         return FALSE;
@@ -796,6 +1091,149 @@ static OSErr CatInfo(const FSSpec *spec, CInfoPBRec *info)
     return PBGetCatInfoSync(info);
 }
 
+/* The directory listings behind ProbeRead's missing-file answers (Mac
+   only): the first probe in a folder reads its names (one indexed
+   PBGetCatInfo each), and a name that is not among them is missing
+   without a File Manager lookup. ASCII names compare case-insensitively
+   like HFS; a name with other characters is always looked up. */
+#define SGP_LISTINGS 8
+
+typedef struct {
+    char directory[SGP_HOST_PATH];
+    char **names;   /* lower case, sorted */
+    int count;
+    int complete;   /* 0: reading failed, the listing answers nothing */
+} SGPListing;
+
+static SGPListing gListings[SGP_LISTINGS];
+static int gListingCount;
+
+static void ClearListings(void)
+{
+    while (gListingCount > 0) {
+        SGPListing *listing = &gListings[--gListingCount];
+        int index;
+
+        for (index = 0; index < listing->count; ++index)
+            free(listing->names[index]);
+        free(listing->names);
+        memset(listing, 0, sizeof(*listing));
+    }
+}
+
+static int CompareListed(const void *first, const void *second)
+{
+    return strcmp(*(char *const *)first, *(char *const *)second);
+}
+
+static void LowerAscii(char *text)
+{
+    for (; *text; ++text)
+        if (*text >= 'A' && *text <= 'Z')
+            *text = (char)(*text + 0x20);
+}
+
+/* Reads a folder's names; a folder that does not exist lists none. */
+static void ReadListing(SGPListing *listing)
+{
+    long dirID = 0;
+    short vRefNum = 0;
+    int room = 0;
+    short index;
+
+    if (strcmp(listing->directory, ":") != 0) {
+        FSSpec spec;
+        CInfoPBRec info;
+
+        if (MakeSpec(listing->directory, &spec) != noErr || CatInfo(&spec, &info) != noErr ||
+            (info.hFileInfo.ioFlAttrib & ioDirMask) == 0) {
+            listing->complete = 1;
+            return;
+        }
+        vRefNum = spec.vRefNum;
+        dirID = info.dirInfo.ioDrDirID;
+    }
+    for (index = 1;; ++index) {
+        CInfoPBRec info;
+        Str255 name;
+        char text[64];
+
+        memset(&info, 0, sizeof(info));
+        name[0] = 0;
+        info.hFileInfo.ioNamePtr = name;
+        info.hFileInfo.ioVRefNum = vRefNum;
+        info.hFileInfo.ioDirID = dirID;
+        info.hFileInfo.ioFDirIndex = index;
+        if (PBGetCatInfoSync(&info) != noErr) {
+            listing->complete = 1;
+            break;
+        }
+        if (listing->count == room) {
+            char **names;
+
+            room = room ? room * 2 : 64;
+            names = (char **)realloc(listing->names, (size_t)room * sizeof(char *));
+            if (names == NULL)
+                break;
+            listing->names = names;
+        }
+        memcpy(text, name + 1, name[0]);
+        text[name[0]] = 0;
+        LowerAscii(text);
+        listing->names[listing->count] = (char *)malloc(strlen(text) + 1);
+        if (listing->names[listing->count] == NULL)
+            break;
+        strcpy(listing->names[listing->count++], text);
+    }
+    if (listing->count > 1)
+        qsort(listing->names, (size_t)listing->count, sizeof(char *), CompareListed);
+}
+
+static int ListedMissing(const char *hostPath)
+{
+    const char *colon = strrchr(hostPath, ':');
+    char leaf[64];
+    const char *key = leaf;
+    const unsigned char *byte;
+    size_t directoryLength;
+    SGPListing *listing = NULL;
+    int index;
+
+    if (colon == NULL || strlen(colon + 1) >= sizeof(leaf) || colon[1] == 0)
+        return 0;
+    for (byte = (const unsigned char *)colon + 1; *byte; ++byte)
+        if (*byte >= 0x80)
+            return 0;
+    strcpy(leaf, colon + 1);
+    LowerAscii(leaf);
+    directoryLength = (size_t)(colon - hostPath) + 1;
+    if (directoryLength >= SGP_HOST_PATH)
+        return 0;
+    for (index = 0; index < gListingCount; ++index) {
+        if (strlen(gListings[index].directory) == (directoryLength == 1 ? 1 : directoryLength - 1) &&
+            strncmp(gListings[index].directory, hostPath, directoryLength == 1 ? 1 : directoryLength - 1) == 0) {
+            listing = &gListings[index];
+            break;
+        }
+    }
+    if (listing == NULL) {
+        if (gListingCount == SGP_LISTINGS)
+            ClearListings();
+        listing = &gListings[gListingCount++];
+        /* ":" for the application's folder, else ":a:b" without the last colon. */
+        if (directoryLength == 1) {
+            strcpy(listing->directory, ":");
+        } else {
+            memcpy(listing->directory, hostPath, directoryLength - 1);
+            listing->directory[directoryLength - 1] = 0;
+        }
+        ReadListing(listing);
+    }
+    if (!listing->complete)
+        return 0;
+    return bsearch(&key, listing->names, (size_t)listing->count, sizeof(char *), CompareListed) == NULL;
+}
+
 static void FillFindData(const CInfoPBRec *info, const char *name, WIN32_FIND_DATA *data)
 {
     Boolean isDirectory = (info->hFileInfo.ioFlAttrib & ioDirMask) != 0;
@@ -835,6 +1273,7 @@ BOOL SetFileAttributes(LPCSTR name, DWORD attributes)
     char hostPath[SGP_HOST_PATH];
     FSSpec spec;
 
+    FileCacheInvalidate();
     if (!SGPTranslatePath(name, hostPath, sizeof(hostPath)) || MakeSpec(hostPath, &spec) != noErr) {
         return FALSE;
     }
@@ -869,6 +1308,7 @@ BOOL DeleteFile(LPCSTR name)
     char hostPath[SGP_HOST_PATH];
     FSSpec spec;
 
+    FileCacheInvalidate();
     if (!SGPTranslatePath(name, hostPath, sizeof(hostPath)) || MakeSpec(hostPath, &spec) != noErr ||
         FSpDelete(&spec) != noErr) {
         gLastError = ERROR_FILE_NOT_FOUND;
@@ -882,6 +1322,7 @@ BOOL MoveFile(LPCSTR source, LPCSTR destination)
     char from[SGP_HOST_PATH];
     char to[SGP_HOST_PATH];
 
+    FileCacheInvalidate();
     if (!SGPTranslatePath(source, from, sizeof(from)) ||
         !SGPTranslatePath(destination, to, sizeof(to))) {
         return FALSE;
@@ -899,6 +1340,7 @@ BOOL CreateDirectory(LPCSTR name, void *security)
     long newDirID;
     OSErr error;
 
+    FileCacheInvalidate();
     (void)security;
     if (!SGPTranslatePath(name, hostPath, sizeof(hostPath))) {
         return FALSE;
@@ -913,6 +1355,7 @@ BOOL CreateDirectory(LPCSTR name, void *security)
 
 BOOL RemoveDirectory(LPCSTR name)
 {
+    FileCacheInvalidate();
     return DeleteFile(name);
 }
 
@@ -1083,6 +1526,7 @@ DWORD GetFileAttributes(LPCSTR name)
 
 BOOL SetFileAttributes(LPCSTR name, DWORD attributes)
 {
+    FileCacheInvalidate();
     (void)name;
     (void)attributes;
     return TRUE;
@@ -1106,6 +1550,7 @@ BOOL DeleteFile(LPCSTR name)
 {
     char hostPath[SGP_HOST_PATH];
 
+    FileCacheInvalidate();
     return SGPTranslatePath(name, hostPath, sizeof(hostPath)) && remove(hostPath) == 0;
 }
 
@@ -1114,6 +1559,7 @@ BOOL MoveFile(LPCSTR source, LPCSTR destination)
     char from[SGP_HOST_PATH];
     char to[SGP_HOST_PATH];
 
+    FileCacheInvalidate();
     return SGPTranslatePath(source, from, sizeof(from)) &&
            SGPTranslatePath(destination, to, sizeof(to)) && rename(from, to) == 0;
 }
@@ -1122,6 +1568,7 @@ BOOL CreateDirectory(LPCSTR name, void *security)
 {
     char hostPath[SGP_HOST_PATH];
 
+    FileCacheInvalidate();
     (void)security;
     return SGPTranslatePath(name, hostPath, sizeof(hostPath)) && mkdir(hostPath, 0777) == 0;
 }
@@ -1130,6 +1577,7 @@ BOOL RemoveDirectory(LPCSTR name)
 {
     char hostPath[SGP_HOST_PATH];
 
+    FileCacheInvalidate();
     return SGPTranslatePath(name, hostPath, sizeof(hostPath)) && rmdir(hostPath) == 0;
 }
 

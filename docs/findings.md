@@ -255,3 +255,30 @@ same clicks in winref, `tools/compare_screens.py`:
 | AIM index | order identical (MSVC `qsort`) | "Im Dienst" marks: random per game, as on Windows |
 | AIM merc page, video conference | visual check | depends on the random availability of the merc |
 
+
+## Platform update from the newer ports (m3.4, 2026-11-29)
+
+PowerBook G3, same script and machine state, `b3227ac` vs. m3.4
+(details and tables: docs/milestones/m3.4).
+
+- **Present:** one `CopyBits` per changed rectangle from a PixMap over the
+  RGB555 front buffer into the window port (RA2 PPC's path) instead of
+  SDL_BlitSurface + UpdateWindowSurfaceRects: idle laptop frames per second
+  +20–50 % (mailbox 1206 → 1476, files 448 → 597, AIM conference 67 → 100).
+  The real screen (macdbg `screenshot`) is correct, colours included.
+- **Yield interval:** `yield_ticks` 10/60/600 differ by < 5 % in the laptop,
+  so RA2/Siedler 4's 600 buys JA2 nothing, and it starves MacDbgAgent: no
+  WaitNextEvent for up to 10 s, macdbg's 8–10 s connect timeout fails
+  mid-run. JA2 uses 60.
+- **Startup:** launch → main menu 7.1 s (before 7.2–7.6 s, two runs each;
+  one cold first run measured 8.3 s, so compare repeated runs only). The
+  load yield every 12 ticks costs about 0.3 s (6.8 s without) and keeps the
+  Finder and the agent responsive; kept.
+- **Virtual memory:** on (Mac OS 9.2.2 default); code 2475 KB and data
+  2469 KB held with `HoldMemory` (result 0).
+- **Memory:** macdbg `mem_history`: 29.4 MB partition, 18.7 MB free on the
+  difficulty screen; free memory falls during loading (pool chunks are kept),
+  watched in docs/todo.md.
+- **macdbg client:** `MDB_Init` costs nothing measurable; the live log,
+  checkpoints, variables and `dbg_cmd` remote input work on the PowerBook
+  and in the QEMU agent VM.

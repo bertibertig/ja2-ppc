@@ -20,4 +20,19 @@ Boolean JA2AutotestShouldQuit(void);
    game sees the scripted position instead of the real pointer. */
 void JA2AutotestGetMouseState(int *x, int *y);
 
+/* Every DebugLog line, for the script command wait_log. */
+void JA2AutotestLogLine(const char *line);
+
+/* macdbg remote control (ja2_macdbg.c): the current screen's script name
+   ("main", "laptop", ...) and one autotest command line from the host
+   (move/click/down/up/key/shot/expect/file/seed/warp/mark/log); returns 0
+   when it ran without a failure. */
+const char *JA2AutotestScreenName(void);
+int JA2AutotestRemoteCommand(const char *command, char *reply, int replySize);
+
+/* options.cfg record_input=1: the player's input as a replayable script
+   (JA2INPUT.txt). JA2RecordEvent takes an SDL_Event. */
+void JA2RecordInit(void);
+void JA2RecordEvent(const void *sdlEvent);
+
 #endif

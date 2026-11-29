@@ -22,8 +22,18 @@ void WarpGameTime(unsigned int seconds, unsigned char warpCode);
  *   frames <n>           pause for n main-loop frames
  *   move <x> <y>         move the game's mouse to window coordinates
  *   click <x> <y> [right]
- *   key <name>           SDL key name: Escape, Return, Space, Q, Left, F1...
- *   shot <name>          save the window surface to <name>.bmp
+ *   down|up <x> <y> [right]  press or release a button there (drags)
+ *   key <name> [ms]      SDL key name: Escape, Return, Space, Q, Left, F1...;
+ *                        with ms the key stays down that long (RA2/S4)
+ *   shot <name>          save the game's picture (the front buffer) to
+ *                        <name>.bmp
+ *   wait_log <text> [ms] pause until the game logs a line containing
+ *                        <text> (JA2PPC-Debug.log; debug builds); fail
+ *                        after ms (default 60000)
+ *   file <windows path>  fail unless the game would find that file
+ *                        (the SGP's path mapping and file cache)
+ *   expect_exit          the game quits by itself next: the script stops
+ *                        here and that exit ends the test as "done"
  *   expect <screen>      fail unless the game shows that screen
  *                        (main, difficulty, intro, load_game, options,
  *                        credits, laptop, init, msgbox, fade, map, game)
@@ -41,6 +51,13 @@ void WarpGameTime(unsigned int seconds, unsigned char warpCode);
  *
  * Input commands yield one frame so the game handles the event before the
  * next command. The end of the script behaves like "quit".
+ *
+ * Recording (options.cfg record_input=1, playtests; from RA2/Siedler 4
+ * PPC): without a script, the player's own input is written to
+ * JA2INPUT.txt in this format ("wait <ms>" since the last input, then
+ * "down"/"up" with the window position and "key <name>"; a "# t=<ms>"
+ * comment gives the time since the start), so a playtest can be replayed
+ * as a script (docs/playtest.md).
  */
 
 #define AUTOTEST_MAX_LINES 1024
@@ -62,8 +79,16 @@ static Uint32 gTimeoutMs = 600000;
 static short gFailures;
 static short gShots;
 static Boolean gMouseScripted;
+/* key <name> <ms>: the key to release when the wait ends (0: none). */
+static SDL_Keycode gHeldKey;
 static int gMouseX;
 static int gMouseY;
+static char gWaitLog[64];
+static Boolean gWaitLogSeen;
+static Uint32 gWaitLogDeadline;
+static Boolean gExpectExit;
+static FILE *gRecord;
+static Uint32 gRecordLast;
 
 void DebugLog(const char *format, ...);
 
@@ -177,6 +202,40 @@ void JA2AutotestInit(void)
     AutotestLog("start script=%s commands=%d", name, gLineCount);
 }
 
+/* macdbg (ja2_macdbg.c): the current screen's script name, and one
+   autotest command sent from the host with `macdbg dbg_cmd`. */
+const char *JA2AutotestScreenName(void)
+{
+    short index = CurrentScreenIndex();
+    return index >= 0 ? gScreenNames[index] : "unknown";
+}
+
+static Boolean RunCommand(char *line);
+
+int JA2AutotestRemoteCommand(const char *command, char *reply, int replySize)
+{
+    char line[AUTOTEST_LINE_LENGTH];
+    int failures = gFailures;
+
+    snprintf(line, sizeof(line), "%s", command);
+    if (line[0] == 0 || strcmp(line, "wait") == 0 || strncmp(line, "wait", 4) == 0 ||
+        strcmp(line, "quit") == 0 || strcmp(line, "expect_exit") == 0) {
+        snprintf(reply, (size_t)replySize, "not a remote command: %s", command);
+        return 2;
+    }
+    gMouseScripted = gMouseScripted || strncmp(line, "move", 4) == 0 ||
+                     strncmp(line, "click", 5) == 0 || strncmp(line, "down", 4) == 0 ||
+                     strncmp(line, "up", 2) == 0;
+    RunCommand(line);
+    if (gFailures != failures) {
+        gFailures = failures;
+        snprintf(reply, (size_t)replySize, "failed: %s (JA2AUTOTEST.log)", command);
+        return 1;
+    }
+    snprintf(reply, (size_t)replySize, "ok %s, screen %s", command, JA2AutotestScreenName());
+    return 0;
+}
+
 Boolean JA2AutotestActive(void)
 {
     return gActive;
@@ -242,14 +301,25 @@ static void PushKey(Uint32 type, SDL_Keycode key)
     SDL_PushEvent(&event);
 }
 
+/* sgp_sdl.c: the game's last picture (with the direct present, SDL's
+   window buffer is not drawn). */
+extern SDL_Surface *SGPPlatformCreateShotSurface(void);
+
 static void TakeShot(const char *name)
 {
-    SDL_Surface *surface = SDL_GetWindowSurface(gWindow);
+    SDL_Surface *surface = SGPPlatformCreateShotSurface();
+    int owned = surface != NULL;
+    int saved;
     char path[32];
 
+    if (surface == NULL)
+        surface = SDL_GetWindowSurface(gWindow);
     /* HFS names are limited to 31 characters. */
     snprintf(path, sizeof(path), "%.27s.bmp", name);
-    if (surface == NULL || SDL_SaveBMP(surface, path) != 0) {
+    saved = surface != NULL && SDL_SaveBMP(surface, path) == 0;
+    if (owned)
+        SDL_FreeSurface(surface);
+    if (!saved) {
         ++gFailures;
         AutotestLog("FAIL shot %s: %s", path, SDL_GetError());
         return;
@@ -294,6 +364,17 @@ static void Finish(const char *reason)
     gQuit = 1;
 }
 
+/* sgp_win32.c: fopen through the SGP's path mapping. */
+FILE *SGPFOpen(const char *windowsPath, const char *mode);
+
+/* Every DebugLog line (sgp_sdl.c), for wait_log. */
+void JA2AutotestLogLine(const char *line)
+{
+    if (gWaitLog[0] != 0 && !gWaitLogSeen && strncmp(line, "Autotest:", 9) != 0 &&
+        strstr(line, gWaitLog) != NULL)
+        gWaitLogSeen = 1;
+}
+
 /* Runs one command. Returns 1 when the script must yield this frame. */
 static Boolean RunCommand(char *line)
 {
@@ -330,17 +411,75 @@ static Boolean RunCommand(char *line)
         AutotestLog("click %d,%d", x, y);
         return 1;
     }
+    if ((strcmp(command, "down") == 0 || strcmp(command, "up") == 0) &&
+        sscanf(argument, "%d %d %15s", &x, &y, extra) >= 2) {
+        Uint8 button = strcmp(extra, "right") == 0 ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT;
+
+        PushMouseMotion(x, y);
+        PushMouseButton(command[0] == 'd' ? SDL_MOUSEBUTTONDOWN : SDL_MOUSEBUTTONUP, button, x, y);
+        AutotestLog("%s %d,%d", command, x, y);
+        return 1;
+    }
+    if (strcmp(command, "wait_log") == 0) {
+        unsigned long limit = 60000;
+        char *space = strrchr(argument, ' ');
+
+        /* A trailing number is the time limit. */
+        if (space != NULL && space[1] >= '0' && space[1] <= '9' &&
+            strspn(space + 1, "0123456789") == strlen(space + 1)) {
+            limit = strtoul(space + 1, NULL, 10);
+            *space = 0;
+        }
+        strncpy(gWaitLog, argument, sizeof(gWaitLog) - 1);
+        gWaitLog[sizeof(gWaitLog) - 1] = 0;
+        gWaitLogSeen = 0;
+        gWaitLogDeadline = SDL_GetTicks() + (Uint32)limit;
+        return 1;
+    }
+    if (strcmp(command, "file") == 0) {
+        FILE *file = SGPFOpen(argument, "rb");
+
+        if (file != NULL) {
+            fclose(file);
+            AutotestLog("ok file %s", argument);
+        } else {
+            ++gFailures;
+            AutotestLog("FAIL file %s not found", argument);
+        }
+        return 0;
+    }
+    if (strcmp(command, "expect_exit") == 0) {
+        gExpectExit = 1;
+        gNextLine = gLineCount;
+        AutotestLog("expect_exit: waiting for the game to quit");
+        return 1;
+    }
     if (strcmp(command, "key") == 0) {
-        SDL_Keycode key = SDL_GetKeyFromName(argument);
+        char name[32];
+        SDL_Keycode key;
+
+        sscanf(argument, "%31[^ ]", name);
+        key = SDL_GetKeyFromName(name);
 
         if (key == SDLK_UNKNOWN) {
             ++gFailures;
             AutotestLog("FAIL unknown key name '%s'", argument);
             return 0;
         }
-        PushKey(SDL_KEYDOWN, key);
-        PushKey(SDL_KEYUP, key);
-        AutotestLog("key %s", argument);
+        {
+            char *hold = strchr(argument, ' ');
+            unsigned long ms = hold ? strtoul(hold + 1, NULL, 10) : 0;
+
+            PushKey(SDL_KEYDOWN, key);
+            if (ms > 0) {
+                /* Released by JA2AutotestFrame when the time is up. */
+                gHeldKey = key;
+                gWaitUntilTicks = SDL_GetTicks() + (Uint32)ms;
+            } else {
+                PushKey(SDL_KEYUP, key);
+            }
+            AutotestLog("key %s", argument);
+        }
         return 1;
     }
     if (strcmp(command, "waitfor") == 0) {
@@ -424,11 +563,31 @@ void JA2AutotestFrame(void)
             return;
         }
     }
+    if (gWaitLog[0] != 0) {
+        if (gWaitLogSeen) {
+            AutotestLog("ok wait_log %s", gWaitLog);
+            gWaitLog[0] = 0;
+        } else if ((Sint32)(SDL_GetTicks() - gWaitLogDeadline) >= 0) {
+            ++gFailures;
+            AutotestLog("FAIL wait_log %s timed out", gWaitLog);
+            gWaitLog[0] = 0;
+        } else {
+            return;
+        }
+    }
+    if (gExpectExit) {
+        return;
+    }
     if (gWaitUntilTicks != 0) {
         if ((Sint32)(SDL_GetTicks() - gWaitUntilTicks) < 0) {
             return;
         }
         gWaitUntilTicks = 0;
+        if (gHeldKey != 0) {
+            PushKey(SDL_KEYUP, gHeldKey);
+            gHeldKey = 0;
+            return;
+        }
     }
     while (gNextLine < gLineCount) {
         char line[AUTOTEST_LINE_LENGTH];
@@ -444,8 +603,83 @@ void JA2AutotestFrame(void)
 void JA2AutotestShutdown(void)
 {
     if (gActive) {
-        Finish("interrupted");
+        Finish(gExpectExit ? "done" : "interrupted");
+    }
+    if (gRecord != NULL) {
+        fclose(gRecord);
+        gRecord = NULL;
     }
     free(gLines);
     gLines = NULL;
+}
+
+/* ------------------------------------------------------------------ */
+/* Input recording (options.cfg record_input=1)                        */
+
+void JA2RecordInit(void)
+{
+    if (gActive || !JA2OptionsRecordInput()) {
+        return;
+    }
+    gRecord = fopen("JA2INPUT.txt", "w");
+    if (gRecord == NULL) {
+        DebugLog("Record: cannot write JA2INPUT.txt");
+        return;
+    }
+    gStartTicks = gRecordLast = SDL_GetTicks();
+    fputs("# JA2 PPC input recording (record_input=1); replay with autotest=\n", gRecord);
+    DebugLog("Record: player input goes to JA2INPUT.txt");
+}
+
+static void RecordLine(const char *format, ...)
+{
+    Uint32 now = SDL_GetTicks();
+    va_list arguments;
+
+    fprintf(gRecord, "# t=%lu\nwait %lu\n", (unsigned long)(now - gStartTicks),
+            (unsigned long)(now - gRecordLast));
+    gRecordLast = now;
+    va_start(arguments, format);
+    vfprintf(gRecord, format, arguments);
+    va_end(arguments);
+    fputc('\n', gRecord);
+    /* Flushed per input so a crash keeps everything up to it. */
+    fflush(gRecord);
+}
+
+/* Called by sgp_sdl.c for every SDL event it hands to the game. */
+void JA2RecordEvent(const void *sdlEvent)
+{
+    const SDL_Event *event = (const SDL_Event *)sdlEvent;
+
+    if (gRecord == NULL || gActive) {
+        return;
+    }
+    switch (event->type) {
+    case SDL_MOUSEBUTTONDOWN:
+    case SDL_MOUSEBUTTONUP: {
+        /* Control-click is the right button (sgp_sdl.c); its release counts
+           as right too, even if Control was let go first. */
+        static int controlClick;
+        int right = event->button.button == SDL_BUTTON_RIGHT;
+
+        if (event->button.button == SDL_BUTTON_LEFT) {
+            if (event->type == SDL_MOUSEBUTTONDOWN)
+                controlClick = (SDL_GetModState() & KMOD_CTRL) != 0;
+            right = controlClick;
+            if (event->type == SDL_MOUSEBUTTONUP)
+                controlClick = 0;
+        }
+        RecordLine("%s %d %d%s", event->type == SDL_MOUSEBUTTONDOWN ? "down" : "up",
+                   event->button.x, event->button.y, right ? " right" : "");
+        break;
+    }
+    case SDL_KEYDOWN:
+        if (!event->key.repeat) {
+            RecordLine("key %s", SDL_GetKeyName(event->key.keysym.sym));
+        }
+        break;
+    default:
+        break;
+    }
 }

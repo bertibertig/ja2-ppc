@@ -119,11 +119,39 @@ the user for Cmd-Opt-Esc on the PowerBook.
 - Record the result with `run_mark`; `commit` then adds a `Tested-on`
   trailer.
 
-Optional, not required for the port: macdbg's client library
-(`client/macdbg.c`: `MDB_Log`/`MDB_Checkpoint`/`MDB_VAR`, live log, crash
-detection, profiler) and JSON scenarios (`project_test`). The port's own
-in-app runner (`retro68/ja2_autotest.c`, options.cfg `autotest=`) stays the
-primary test path.
+### macdbg debug channel (since m3.4)
+
+Debug builds configured with `JA2_MACDBG_DIR` (local.env `MACDBG_DIR`,
+`tools/build-german-debug.sh`) link macdbg's client (`retro68/ja2_macdbg.c`):
+
+- `dbg_log` — live log (every `DebugLog` line), also after a crash.
+- `wait_checkpoint screen-<name>` — `screen-main`, `screen-laptop`,
+  `screen-difficulty`, ... (autotest screen names) at every screen change;
+  `dbg_checkpoints` lists them.
+- `dbg_vars` / `dbg_get` / `dbg_set` — `screen`, `frame`, `game_clock`.
+- `dbg_cmd` — `screen`, and every autotest input or check command:
+  `click 318 286`, `key Escape`, `down`/`up`, `move`, `shot <name>`,
+  `expect laptop`, `file Data\Laptop.slf`, `seed 7`, `warp 60`; built-in
+  `ping`, `mem`, `quit`. Drive the running game remotely this way instead
+  of clicking with the Toolbox-level `click`.
+- `dbg_state` (attached / exited / crashed), `mem_history` (heap and
+  partition once a second).
+- Function profiler: configure with `-DJA2_MACDBG_PROFILE=ON`, then
+  `profile_start` / `profile_report` (slower; for call counts, not timing).
+- `project_test` with JSON scenarios in `macdbg-scenarios/` can chain
+  `wait_checkpoint` and `dbg_cmd` steps.
+
+Keep `yield_ticks` ≤ 60 in `options.cfg`: with 600 the agent gets no time
+for 10 s and macdbg times out while the game runs.
+
+### QEMU VM with the agent
+
+`tools/os9-emu.sh agent-start` boots Mac OS 9.2.2 in QEMU with
+MacDbgAgent and the JA2 folder (`/Ohne Titel/JA2-PPC`); macdbg target
+`qemu-os9`, project `ja2-qemu`. Every macdbg tool works there with
+`--target qemu-os9` (`tools/machw.py --target qemu-os9 autotest ...`,
+`screenshot`, `dbg_*`). Functional only — timing comes from the PowerBook.
+`tools/os9-emu.sh agent-stop` ends it.
 
 ## 5. Report
 

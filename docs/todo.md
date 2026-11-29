@@ -1,73 +1,99 @@
 # To do
 
-Sorted by priority. Evidence in brackets; details in findings.md.
+Sorted by category since 2026-11-29, as in Siedler 4 PPC: **1. Needed for
+a running/playable port** and **2. Performance** are the main focus;
+**3. Polish** (small deviations from the original) comes at the end;
+**4. New features** not in the original come after that. The phases and
+milestones of docs/plan.md stay the roadmap; each open item names its
+phase or milestone in brackets. Finished work is kept by phase under
+"Done" at the end. Evidence in brackets; details in findings.md.
 
-## Now (finish Phase 2)
+## Start here (2026-11-29)
 
-- [ ] **Run Phase 2 on the PowerBook**: `tests/autotest/phase2-menus.txt`
-      via `tools/machw.py`; listen for menu music and button clicks; record
-      startup time, menu fps and intro fps. Phase 2 was tested in QEMU only.
-- [x] **Startup time**: was 13.2 s of init on the PowerBook (64 KB
-      refill per scattered read); now 4.7 s, menu 7.5 s after launch.
-- [ ] Compare the options screen with an identical `Ja2.set` on both
-      sides, so the volume sliders can be checked too.
+Next milestone: **m3.5**, time passing in the laptop and the hired
+merc's arrival. m3.4 (the platform update and the tools from RA2/Siedler 4
+PPC and macdbg) is done (docs/milestones/m3.4). Test paths now: host
+`tools/regress.sh`, QEMU agent VM (`tools/os9-emu.sh agent-start`,
+`tools/machw.py --target qemu-os9`), PowerBook (`tools/machw.py`), macdbg
+debug channel (`dbg_cmd`, `wait_checkpoint`), Windows original
+(`tools/winref.sh run`).
 
-## Phase 3: laptop
+PowerBook state (2026-11-29): reachable through macdbg, agent 0.3.1,
+project `ja2` selected; the JA2 folder holds the m3.4 build, `Ja2.ini`,
+`Ja2.set`, `options.cfg` and `Data/` with all 23 SLF archives. The obsolete
+`LaunchAPPLServer` (and its preferences) can be removed from the folder.
 
-- [x] Laptop files and the strategic/tactical files a new game needs
-      (list in AGENTS.md "Laptop layer"); `prof.dat` and AIM bios swapped.
-- [x] Autotest `tests/autotest/phase3-laptop.txt` (new game, help, mail,
-      web, AIM index and merc page, video conference, files, history,
-      personnel, finances): passes in QEMU; seven screens match the
-      Windows reference at 100 %.
-- [x] `phase3-laptop.txt` on the PowerBook: passes; the seven screens
-      match Windows at 100 % (2026-10-29).
-- [x] **Hiring**: Soldier Create/Add/Control, animation data, Assignments
-      and Merc Contract ported; a 1-day AIM hire takes the money and the
-      merc shows in Personnel (in transit). `tests/autotest/phase3-hire.txt`
-      passes on the PowerBook (not compared with Windows: its random
-      rolls cannot be seeded).
+## 1. Needed for a running/playable port
+
+### m3.4 platform update — done 2026-11-29 (docs/milestones/m3.4)
+
+Open leftovers:
+
+- [ ] `HoldMemory`/`UnholdMemory` are not reference-counted: two held
+      blocks sharing a page edge unhold it when the first is freed (same
+      as RA2 PPC). Harmless while the code/data hold covers it; round held
+      buffers to whole pages if a hang with VM ever points there.
+- [ ] macdbg `mem_history` warns "heap free memory keeps falling" during
+      startup and the menus (25.9 → 18.7 MB free of 29.4 MB): loading plus
+      pool chunks that are never returned. Watch it over a long laptop
+      session; check the `SIZE` partition again with Phase 4 maps.
+- [ ] Try `display_mode=switch` (full screen 640x480) on the PowerBook;
+      decide the default in Phase 8.
+- [ ] Profile build (`JA2_PROFILE`) with the m3.4 changes: menu idle and
+      laptop zones, the `yield` zone's share.
+
+### Phase 3: laptop
+
 - [ ] After a hire: arrival (`EVENT_DELAYED_HIRING_OF_MERC`), the
       leaving-the-laptop path into the map screen (Phase 5 stand-in),
-      MERC hiring after Speck's e-mail, insurance contract.
-- [x] Sites on the host and the PowerBook vs. winref (2026-10-29): AIM
-      links, Bobby Ray ("In Arbeit" until Drassen airport, Phase 5),
-      funeral, florist gallery/order, insurance pages 99.4-100 %; BSE/IMP
-      test 16 screens 100 % on the host (skills are random); MERC, Speck and
-      BSE-results e-mails via `warp`. IMP.dat now little-endian.
+      MERC hiring after Speck's e-mail, insurance contract [m3.5].
+- [ ] Time passing in the laptop: hourly/daily events (`Hourly Update.c`,
+      `Strategic Event Handler.c` stand-in), Speck's e-mail on day 2-3
+      [m3.5].
 - [ ] **IMP part of `phase3-sites.txt` on the PowerBook** matches only
       36 % (title area differs from impform on): look at `.hw-out/sites`
-      shots; probably the script drifts (timing), not the game.
+      shots; probably the script drifts (timing), not the game. With the
+      new `wait_log` command, wait for the screen instead of fixed times
+      [m3.6].
 - [ ] Walk the remaining sites against winref: MERC (after Speck's mail,
       day 2-3), Bobby Ray (bookmark after a hire), IMP (questionnaire,
       portraits, voices, `IMP.dat` via `SwapMercProfileLE`), funeral,
-      florist, insurance, broken link; e-mail with attachments/pages.
-- [ ] Time passing in the laptop: hourly/daily events (`Hourly Update.c`,
-      `Strategic Event Handler.c` stand-in), Speck's e-mail on day 2-3.
+      florist, insurance, broken link; e-mail with attachments/pages
+      [m3.6].
 - [ ] Review generated stand-ins whose `0` result means something on the
-      laptop paths (e.g. `WhoIsThere2` should be `NOBODY`).
+      laptop paths (e.g. `WhoIsThere2` should be `NOBODY`) [m3.6].
+
+### Later phases
+
+- [ ] Phase 4 tactical (m4.1–m4.4), Phase 5 strategic, Phase 6 save games
+      (Windows save compatibility), Phase 9 English build and Mac OS 8.6
+      test (see plan.md).
+- [ ] 74 blitters still log "not ported yet" (Z-buffer, tactical, 8-bit
+      destination). Port each when its first caller arrives, against the
+      assembly [Phase 4].
+- [ ] Ambience, random sounds, battle sounds as samples; check
+      `SoundPlayRandom`/ambience once tactical maps load [Phase 4/7].
 - [ ] Laptop temp files (`finances.dat`, `history.dat`, `files.dat`) are
       native-order on the Mac; swap them when Windows save games are
-      supported (Phase 6), together with `IMP.dat`.
-
-## Sound (Phase 7, next: moved ahead of Phase 4 on 2026-10-29)
-
-- [x] **IMA ADPCM** (format 0x11) in `sgp_mss.c`: samples decoded at
-      load, streams per buffer; bit-identical to FFmpeg (`tools/imatest.c`,
-      mono and stereo). `Tactical/GAP.C` ported (speech + lip-sync gaps).
-      AIM speech streams play on the PowerBook (log; 2026-10-29).
-- [x] Listened on the PowerBook (user, 2026-10-29): AIM speech clear,
-      right pitch, tempo, volume and lip sync (`listen-aim-speech.txt`);
-      menu/option button clicks clean after the 16-bit swap fix
-      (`listen-buttons.txt`).
-- [ ] Ambience, random sounds, battle sounds as samples: need tactical
-      maps (Phase 4); the IMA sample path is checked only by `imatest`.
-- [ ] Check `SoundPlayRandom`/ambience once tactical maps load.
+      supported, together with `IMP.dat` [Phase 6].
+- [ ] `Compression.c` is a stub (no STI uses zlib so far); revisit if a
+      compressed STI appears [Phase 4].
 - [ ] Music streams share the SLF library handle with FileMan; confirm no
-      read interferes (absolute seeks are in place).
+      read interferes (absolute seeks are in place) [Phase 7].
 
-## Text
+## 2. Performance (target 604/120)
 
+- [ ] Remaining load cost is file opens: ~4,100 before the main menu.
+      With the m3.4 probe cache launch → menu is 7.1 s (before 7.2–7.6 s);
+      profile what the File Manager still costs (`ja2-profile`).
+- [ ] Profile the menus with `menu-idle.txt` on the PowerBook.
+- [ ] Scale the measurements to the 604/120 and confirm or raise
+      docs/requirements.md; window or full screen as default [Phase 8].
+
+## 3. Polish
+
+- [ ] Compare the options screen with an identical `Ja2.set` on both
+      sides (`machw.py --put`), so the volume sliders can be checked too.
 - [ ] Sync `_GermanText.c`/`_Ja25GermanText.c` with the German 1.12.1
       exe: a tool that lists literals missing from `ja2.exe` and maps them
       to the exe's string at the same array position (86 candidates,
@@ -76,51 +102,48 @@ Sorted by priority. Evidence in brackets; details in findings.md.
       field against Windows; the virtual-key table in `sgp_sdl.c` follows
       the German Windows layout, `English.c`'s translation table is the
       source's.
-
-## Graphics
-
-- [ ] 74 blitters still log "not ported yet" (Z-buffer, tactical,
-      8-bit destination). Port each when its first caller arrives
-      (Phase 4), against the assembly.
-- [ ] `Compression.c` is a stub (no STI uses zlib so far); revisit if a
-      compressed STI appears.
-
-## Performance (target 604/120)
-
-- [x] Present only dirty rectangles (2026-10-29): laptop on the
-      PowerBook from 16 to ~160 frames/s, program-open animation from
-      ~0.62 s to ~0.2 s (Windows under Wine: ~0.05 s).
-- [x] Loading: own read buffer in `sgp_win32.c` (startup init 13.2 →
-      4.7 s, laptop program loads −30 to −50 %, PowerBook).
-- [ ] Remaining load cost is file opens: ~4,100 before the main menu,
-      many failing existence probes before the library lookup; 110-170 ms
-      per laptop program. Profile the File Manager share on the PowerBook.
-- [ ] Movies: frames now go through the frame buffer and the normal
-      present path (original behaviour); measure on the PowerBook against
-      the Phase 1 direct-to-window path (14.4–14.9 fps).
-- [ ] Profile the menus with `menu-idle.txt` on the PowerBook.
-
-## Platform details
-
+- [ ] System cursor: RA2 PPC found that `SDL_ShowCursor(0)` does not hide
+      the arrow on the classic backend and also calls `HideCursor`; check
+      that the arrow never shows over the game's own cursor in JA2 (one
+      `HideCursor`/`ShowCursor` pair, AGENTS.md cursor rules).
 - [ ] Control-click is the right button (one-button trackpad); the game
       still sees Control held. Decide whether to hide Control during the
-      click.
+      click (no other port does).
 - [ ] `MessageBox` only logs; `ShutdownWithErrorBox` paths end silently.
-      Show a Mac alert with the text.
+      Show a Mac alert with the text (no other port has one yet).
 - [ ] `skip_intros` in `options.cfg` has no effect any more; remove it
       or map it to the original flow.
 - [ ] `WinMain` returns an uninitialised `Message.wParam` when the loop
       ends through `gfProgramIsRunning` (cosmetic, log only).
-
-## Later phases
-
-- [ ] Phase 4 tactical, Phase 5 strategic, Phase 6 save games (Windows
-      save compatibility), Phase 9 English build and Mac OS 8.6 test
-      (see plan.md).
 - [ ] VGA-out audio quirk on the PowerBook (no sound with VGA attached,
       also on the headphone jack): unresolved, user-side checks pending.
 
-## Done in Phase 2 (for reference)
+## 4. New features
+
+- [ ] Optional full-screen mode (`display_mode=switch`) if Phase 8 keeps
+      the window as default.
+
+## Tools (m3.4)
+
+- [x] Autotest commands `down`/`up`, `wait_log`, `file`, `expect_exit`;
+      `record_input=1` writes the player's input to `JA2INPUT.txt` as a
+      replayable script (2026-11-29). Not taken from RA2: `env`, `pointer`,
+      `tick`, `trace` (no caller in JA2 yet).
+- [x] `tools/machw.py --put`, `tools/host_run.sh --asan --build-only`.
+- [x] `tools/regress.sh` + `tests/regress.txt` on the host build, which
+      now runs the autotest scripts itself (`SGP_HOST_AUTOTEST`);
+      `tools/playtest.sh` (QEMU `play` mode in `os9-emu.sh`),
+      `.github/ISSUE_TEMPLATE/playtest-bug.yml`, `tools/hooks/pre-commit`
+      (`git config core.hooksPath tools/hooks`).
+- [ ] First real playtest session with `tools/playtest.sh` and a replay
+      of its `JA2INPUT.txt` on the host (checks the recorder end to end).
+- [ ] Host key names cover the common keys only (letters, digits, F1-F12,
+      arrows, Escape/Return/Space/Tab/Backspace...); extend when a script
+      needs more.
+
+## Done
+
+### Phase 0–2 (m0, m1.1, m1.2, m2.1)
 
 - [x] Original game loop, screen table and menu screens on the Mac SGP.
 - [x] Win32 messages/hooks/timers, Miles PCM subset, Smacker SDK, MSVC
@@ -128,3 +151,57 @@ Sorted by priority. Evidence in brackets; details in findings.md.
 - [x] `.edt` text and `Ja2.set` byte order; pixelate blitter.
 - [x] Old shell, SGP self-test and legacy laptop removed.
 - [x] Host debugging harness `tools/host_run.sh`.
+- [x] **Phase 2 on the PowerBook**: `phase2-menus.txt` passed on
+      2026-10-29 (`.hw-out/phase2-menus`, 9 shots; found while setting up
+      the milestones, the todo still said QEMU only). Button clicks heard
+      clean (`listen-buttons.txt`).
+- [x] **Startup time**: was 13.2 s of init on the PowerBook (64 KB
+      refill per scattered read); now 4.7 s, menu 7.5 s after launch.
+
+### Phase 3 (m3.1–m3.3)
+
+- [x] Laptop files and the strategic/tactical files a new game needs
+      (list in AGENTS.md "Laptop layer"); `prof.dat` and AIM bios swapped.
+- [x] `phase3-laptop.txt` passes in QEMU and on the PowerBook; seven
+      screens match the Windows reference (2026-10-29).
+- [x] **Hiring**: Soldier Create/Add/Control, animation data, Assignments
+      and Merc Contract ported; a 1-day AIM hire takes the money and the
+      merc shows in Personnel (in transit). `phase3-hire.txt` passes on the
+      PowerBook.
+- [x] Sites on the host and the PowerBook vs. winref (2026-10-29): AIM
+      links, Bobby Ray, funeral, florist gallery/order, insurance pages
+      99.4-100 %; BSE/IMP test 16 screens 100 % on the host; MERC, Speck and
+      BSE-results e-mails via `warp`. IMP.dat now little-endian.
+
+### Phase 7 (m7.1)
+
+- [x] **IMA ADPCM** (format 0x11) in `sgp_mss.c`, bit-identical to FFmpeg
+      (`tools/imatest.c`); `Tactical/GAP.C` ported (speech + lip sync).
+- [x] Listened on the PowerBook (owner, 2026-10-29): AIM speech clear,
+      right pitch, tempo, volume and lip sync; menu/option clicks clean
+      after the 16-bit swap fix.
+
+### m3.4 platform update (2026-11-29)
+
+- [x] SDL patches 0002/0003, `yield_ticks` (60: 600 starves macdbg),
+      load yield, profiler zone `yield`.
+- [x] `HoldMemory` for code/data and Sound Manager buffers under VM.
+- [x] `fsRdPerm` read-only opens, file probe cache, folder listings.
+- [x] Pooled allocator `sgp_alloc.c`.
+- [x] CopyBits present (+20–50 % laptop frames/s on the PowerBook), front
+      buffer screenshots, optional `display_mode=switch`.
+- [x] Intro still 14.9 fps without audio drops on the new present path.
+- [x] macdbg debug channel (`ja2_macdbg.c`): live log, checkpoints per
+      screen, variables, `dbg_cmd` with the autotest commands, memory
+      history, optional function profiler (`JA2_MACDBG_PROFILE`).
+- [x] QEMU VM with MacDbgAgent as macdbg target `qemu-os9` (project
+      `ja2-qemu`), `regress.sh --emu`, `EMU_WRITE_BASE` guard,
+      `winref.sh run SCRIPT`, `key <name> <ms>`.
+
+### Phase 8 (so far)
+
+- [x] Present only dirty rectangles (2026-10-29): laptop on the
+      PowerBook from 16 to ~160 frames/s, program-open animation from
+      ~0.62 s to ~0.2 s (Windows under Wine: ~0.05 s).
+- [x] Loading: own read buffer in `sgp_win32.c` (startup init 13.2 →
+      4.7 s, laptop program loads −30 to −50 %, PowerBook).

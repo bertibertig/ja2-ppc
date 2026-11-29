@@ -15,6 +15,11 @@ static unsigned long gProfileFrames;
 static Boolean gProfileUncapped;
 static char gProfileLabel[32] = "default";
 static char gAutotestScript[32];
+static unsigned long gYieldTicks = 60;
+static unsigned long gLoadYieldTicks = 12;
+static Boolean gDirectPresent = 1;
+static Boolean gSwitchDisplay;
+static Boolean gRecordInput;
 
 static char *Trim(char *text)
 {
@@ -128,6 +133,21 @@ void JA2OptionsLoad(void)
             strncpy(gAutotestScript, value, sizeof(gAutotestScript) - 1);
             gAutotestScript[sizeof(gAutotestScript) - 1] = 0;
             DebugLog("Options: autotest=%s", gAutotestScript);
+        } else if (EqualIgnoreCase(key, "yield_ticks")) {
+            gYieldTicks = strtoul(value, NULL, 10);
+            DebugLog("Options: yield_ticks=%lu", gYieldTicks);
+        } else if (EqualIgnoreCase(key, "load_yield_ticks")) {
+            gLoadYieldTicks = strtoul(value, NULL, 10);
+            DebugLog("Options: load_yield_ticks=%lu", gLoadYieldTicks);
+        } else if (EqualIgnoreCase(key, "direct_present")) {
+            gDirectPresent = EqualIgnoreCase(value, "copybits") || ParseBoolean(value);
+            DebugLog("Options: direct_present=%d", gDirectPresent);
+        } else if (EqualIgnoreCase(key, "display_mode")) {
+            gSwitchDisplay = EqualIgnoreCase(value, "switch");
+            DebugLog("Options: display_mode=%s", gSwitchDisplay ? "switch" : "window");
+        } else if (EqualIgnoreCase(key, "record_input")) {
+            gRecordInput = ParseBoolean(value);
+            DebugLog("Options: record_input=%d", gRecordInput);
         }
     }
     fclose(file);
@@ -168,4 +188,34 @@ const char *JA2OptionsAutotestScript(void)
 {
     JA2OptionsLoad();
     return gAutotestScript;
+}
+
+unsigned long JA2OptionsYieldTicks(void)
+{
+    JA2OptionsLoad();
+    return gYieldTicks;
+}
+
+unsigned long JA2OptionsLoadYieldTicks(void)
+{
+    JA2OptionsLoad();
+    return gLoadYieldTicks;
+}
+
+Boolean JA2OptionsDirectPresent(void)
+{
+    JA2OptionsLoad();
+    return gDirectPresent;
+}
+
+Boolean JA2OptionsSwitchDisplay(void)
+{
+    JA2OptionsLoad();
+    return gSwitchDisplay;
+}
+
+Boolean JA2OptionsRecordInput(void)
+{
+    JA2OptionsLoad();
+    return gRecordInput;
 }

@@ -7,9 +7,19 @@
 #include <stdio.h>
 #include <string.h>
 
-/* The port tools pull in QuickDraw; they come before the Win32 subset,
-   whose ShowCursor/ShowWindow macros would clash with the Toolbox. */
+/* Toolbox headers before the Win32 subset, whose ShowCursor/ShowWindow
+   macros would clash with the Toolbox. */
+#include <CodeFragments.h>
+#include <Displays.h>
+#include <Events.h>
+#include <MacMemory.h>
+#include <Menus.h>
+#include <Quickdraw.h>
+#include <Windows.h>
+
+/* The port tools pull in QuickDraw too. */
 #include "../ja2_autotest.h"
+#include "../ja2_macdbg.h"
 #include "../ja2_options.h"
 #include "../ja2_prof.h"
 #include "sgp_sdl.h"
@@ -29,6 +39,26 @@ extern void (*gpSGPDDPresent)(const unsigned short *pixels, unsigned int pitch,
                               unsigned int width, unsigned int height,
                               const RECT *rects, unsigned int rectCount);
 
+/* sdl2macos9: the native window (macvideo.c) and, with patch 0003, the
+   ticks between two WaitNextEvent yields and a hook around each yield
+   (taken over from RA2/Siedler 4 PPC, docs/plan.md m3.4). */
+extern WindowPtr macwindow;
+extern unsigned long Mac_YieldTicks;
+extern void (*Mac_YieldHook)(int after);
+
+/* The picture last presented (the front buffer of the flip chain; valid
+   until the next flip): redrawn when the window is uncovered, and the
+   source of the autotest's screenshots. */
+static const unsigned short *gFrontPixels;
+static unsigned int gFrontPitch, gFrontWidth, gFrontHeight;
+/* options.cfg direct_present: one CopyBits per changed rectangle from the
+   front buffer into the window (the ATI driver accelerates it; Siedler 4
+   PPC findings "Present cost": 47.6 ms through SDL vs. 22.1 ms per full
+   picture at 1024x768) instead of SDL_BlitSurface into SDL's window buffer
+   and SDL's CopyBits from there. */
+static int gDirectPresent;
+static void PresentFront(void);
+
 static int gLeftDown;
 static int gRightDown;
 static int gRightFromControlClick;
@@ -43,6 +73,8 @@ void DebugLog(const char *format, ...)
     va_start(arguments, format);
     vsnprintf(line, sizeof(line), format, arguments);
     va_end(arguments);
+    JA2AutotestLogLine(line);
+    JA2MacDbgLog(line);
     /* Opened per line so the log survives a crash. */
     file = fopen("JA2PPC-Debug.log", "a");
     if (file != NULL) {
@@ -278,7 +310,14 @@ static void Key(const SDL_KeyboardEvent *event, int down)
 
 static void HandleEvent(const SDL_Event *event)
 {
+    JA2RecordEvent(event);
     switch (event->type) {
+    case SDL_WINDOWEVENT:
+        /* Uncovered or moved: the game redraws only what it changes, so the
+           whole picture goes to the window again. */
+        if (event->window.event == SDL_WINDOWEVENT_EXPOSED)
+            PresentFront();
+        break;
     case SDL_QUIT:
         DebugLog("SGP: window close requested");
         gfProgramIsRunning = FALSE;
@@ -313,9 +352,45 @@ static void HandleEvent(const SDL_Event *event)
     }
 }
 
+/* ------------------------------------------------------------------ */
+/* Yields (RA2 PPC "RA2LoadYield")                                     */
+
+static unsigned long gLoadYieldTicks = 12;
+static unsigned long gLastPumpTicks;
+
+#if defined(JA2_PROFILE)
+static void YieldHook(int after)
+{
+    if (after)
+        JA2_PROF_END(JA2_PROF_YIELD);
+    else
+        JA2_PROF_BEGIN(JA2_PROF_YIELD);
+}
+#endif
+
+/* Startup and, later, map loads run for seconds without the message pump;
+   Mac OS 9's cooperative multitasking then starves every other process
+   (macdbg's agent stops answering, the Finder freezes). WaitNextEvent with
+   an empty mask takes no event (mouse and keys stay queued for SDL and the
+   game) but hands the CPU to the other processes. Called by the file
+   layer (sgp_win32.c) on every open and read. */
+void SGPPlatformLoadYield(void)
+{
+    unsigned long now = TickCount();
+    EventRecord event;
+
+    if (gLoadYieldTicks == 0 || now - gLastPumpTicks < gLoadYieldTicks)
+        return;
+    JA2_PROF_BEGIN(JA2_PROF_YIELD);
+    WaitNextEvent(0, &event, 0, NULL);
+    JA2_PROF_END(JA2_PROF_YIELD);
+    gLastPumpTicks = TickCount();
+}
+
 static void PumpEvents(BOOL wait)
 {
     SDL_Event event;
+    gLastPumpTicks = TickCount();
     JA2_PROF_BEGIN(JA2_PROF_EVENTS);
     if (wait && SDL_WaitEventTimeout(&event, 100))
         HandleEvent(&event);
@@ -330,16 +405,100 @@ static void PumpEvents(BOOL wait)
 /* The software DirectDraw passes the areas that changed since the last
    present (rects NULL: all of it); only those are converted and copied to
    the window. A full 640x480 present costs about 30 ms on the G3/333. */
+/* One CopyBits per rectangle from the RGB555 front buffer (as a PixMap)
+   into the window's port, the same call SDL makes from its own buffer
+   (macvideo.c), so clipping, window position and a 32-bit screen are
+   handled by QuickDraw. rects NULL: all of it. */
+static void PresentCopyBits(const unsigned short *pixels, unsigned int pitch, unsigned int width,
+                            unsigned int height, const RECT *rects, unsigned int rectCount)
+{
+    static PixMap source;
+    GrafPtr saved;
+    Rect area;
+    unsigned int index;
+
+    source.baseAddr = (Ptr)pixels;
+    source.rowBytes = (short)(pitch | 0x8000);
+    source.bounds.left = 0;
+    source.bounds.top = 0;
+    source.bounds.right = (short)width;
+    source.bounds.bottom = (short)height;
+    source.pmVersion = 0;
+    source.packType = 0;
+    source.packSize = 0;
+    source.hRes = source.vRes = 72L << 16;
+    source.pixelType = RGBDirect;
+    source.pixelSize = 16;
+    source.cmpCount = 3;
+    source.cmpSize = 5;
+    source.pmTable = (**(**GetMainDevice()).gdPMap).pmTable;
+    GetPort(&saved);
+    SetPort((GrafPtr)macwindow);
+    if (rects == NULL) {
+        CopyBits((BitMap *)&source, &((GrafPtr)macwindow)->portBits, &source.bounds, &source.bounds,
+                 srcCopy, NULL);
+    } else {
+        for (index = 0; index < rectCount; ++index) {
+            area.left = (short)rects[index].left;
+            area.top = (short)rects[index].top;
+            area.right = (short)rects[index].right;
+            area.bottom = (short)rects[index].bottom;
+            if (area.left < area.right && area.top < area.bottom)
+                CopyBits((BitMap *)&source, &((GrafPtr)macwindow)->portBits, &area, &area, srcCopy,
+                         NULL);
+        }
+    }
+    SetPort(saved);
+}
+
+static void PresentSDL(const unsigned short *pixels, unsigned int pitch, unsigned int width,
+                       unsigned int height, const RECT *rects, unsigned int rectCount);
+
 static void Present(const unsigned short *pixels, unsigned int pitch, unsigned int width,
                     unsigned int height, const RECT *rects, unsigned int rectCount)
+{
+    gFrontPixels = pixels;
+    gFrontPitch = pitch;
+    gFrontWidth = width;
+    gFrontHeight = height;
+    if (rects != NULL && rectCount == 0)
+        return;
+    if (gDirectPresent) {
+        JA2_PROF_BEGIN(JA2_PROF_PRESENT);
+        PresentCopyBits(pixels, pitch, width, height, rects, rectCount);
+        JA2_PROF_END(JA2_PROF_PRESENT);
+        return;
+    }
+    PresentSDL(pixels, pitch, width, height, rects, rectCount);
+}
+
+/* The last picture again, whole (window uncovered). */
+static void PresentFront(void)
+{
+    if (gFrontPixels != NULL)
+        Present(gFrontPixels, gFrontPitch, gFrontWidth, gFrontHeight, NULL, 0);
+}
+
+/* The autotest's screenshots: the game's picture itself (RGB555), whatever
+   the present path; the caller frees the surface. */
+SDL_Surface *SGPPlatformCreateShotSurface(void)
+{
+    if (gFrontPixels == NULL)
+        return NULL;
+    return SDL_CreateRGBSurfaceWithFormatFrom((void *)gFrontPixels, (int)gFrontWidth,
+                                              (int)gFrontHeight, 16, (int)gFrontPitch,
+                                              SDL_PIXELFORMAT_RGB555);
+}
+
+/* The old path (direct_present=sdl): convert into SDL's window buffer,
+   then SDL copies it to the window. */
+static void PresentSDL(const unsigned short *pixels, unsigned int pitch, unsigned int width,
+                       unsigned int height, const RECT *rects, unsigned int rectCount)
 {
     SDL_Surface *frame, *window;
     SDL_Rect areas[64];
     unsigned int index;
     int count = 0;
-
-    if (rects != NULL && rectCount == 0)
-        return;
     window = SDL_GetWindowSurface(gWindow);
     if (window == NULL) {
         DebugLog("SGP present: SDL_GetWindowSurface failed: %s", SDL_GetError());
@@ -393,13 +552,154 @@ void SGPPlatformPresentWindowSurface(const char *name)
 }
 
 /* ------------------------------------------------------------------ */
+/* Full screen (options.cfg display_mode=switch; from RA2 PPC sdl.c)    */
+
+/* The Display Manager switches the main screen to 640x480 in thousands of
+   colors where it offers that mode, as the original's exclusive
+   DirectDraw mode did on Windows; the desktop's mode, the menu bar and the
+   PowerBook's Control Strip come back on quit. Without such a mode the
+   game stays in its window. */
+typedef struct {
+    unsigned long width, height;
+    unsigned long mode, depthMode;
+    int found, preferred;
+} ModeSearch;
+
+static VDSwitchInfoRec gSavedMode;
+static int gModeSwitched;
+
+static pascal void ModeIterator(void *userData, DMListIndexType index, DMDisplayModeListEntryPtr info)
+{
+    ModeSearch *search = (ModeSearch *)userData;
+    VDResolutionInfoPtr resolution = info->displayModeResolutionInfo;
+    DMDepthInfoBlockPtr depths = info->displayModeDepthBlockInfo;
+    int preferred = (info->displayModeFlags & kDisplayModeListNotPreferredMask) == 0;
+    unsigned long i;
+
+    (void)index;
+    if (resolution == NULL || depths == NULL || info->displayModeSwitchInfo == NULL)
+        return;
+    if (resolution->csHorizontalPixels != search->width || resolution->csVerticalLines != search->height)
+        return;
+    if (search->found && (search->preferred || !preferred))
+        return;
+    for (i = 0; i < depths->depthBlockCount; ++i) {
+        DMDepthInfoPtr depth = &depths->depthVPBlock[i];
+        if (depth->depthVPBlock != NULL && depth->depthSwitchInfo != NULL &&
+            depth->depthVPBlock->vpPixelSize == 16) {
+            search->mode = info->displayModeSwitchInfo->csData;
+            search->depthMode = depth->depthSwitchInfo->csMode;
+            search->found = 1;
+            search->preferred = preferred;
+            return;
+        }
+    }
+}
+
+static void SwitchDisplay(unsigned long width, unsigned long height)
+{
+    GDHandle device = GetMainDevice();
+    DisplayIDType display;
+    DMListIndexType count = 0, index;
+    DMListType list = NULL;
+    DMDisplayModeListIteratorUPP iterator;
+    ModeSearch search;
+    Handle state = NULL;
+    unsigned long depthMode;
+    OSErr error;
+
+    memset(&search, 0, sizeof(search));
+    search.width = width;
+    search.height = height;
+    if (DMGetDisplayIDByGDevice(device, &display, false) != noErr ||
+        DMNewDisplayModeList(display, kDMModeListPreferStretchedModesMask | kDMModeListPreferSafeModesMask, 0,
+                             &count, &list) != noErr) {
+        DebugLog("SGP: display mode list not available; staying in the window");
+        return;
+    }
+    iterator = NewDMDisplayModeListIteratorUPP(ModeIterator);
+    for (index = 0; index < count; ++index)
+        DMGetIndexedDisplayModeFromList(list, index, 0, iterator, &search);
+    DisposeDMDisplayModeListIteratorUPP(iterator);
+    DMDisposeList(list);
+    if (!search.found) {
+        DebugLog("SGP: no %lux%lu mode in thousands of colors; staying in the window", width, height);
+        return;
+    }
+    memset(&gSavedMode, 0, sizeof(gSavedMode));
+    if (DMGetDisplayMode(device, &gSavedMode) != noErr) {
+        DebugLog("SGP: current display mode unknown; not switching");
+        return;
+    }
+    depthMode = search.depthMode;
+    DMBeginConfigureDisplays(&state);
+    error = DMSetDisplayMode(device, search.mode, &depthMode, 0, state);
+    DMEndConfigureDisplays(state);
+    if (error != noErr) {
+        DebugLog("SGP: switching to %lux%lu failed (%d)", width, height, (int)error);
+        return;
+    }
+    gModeSwitched = 1;
+    DebugLog("SGP: display switched to %lux%lu, mode %lu depth 0x%lx%s", width, height, search.mode,
+             search.depthMode, search.preferred ? "" : " (not preferred)");
+}
+
+static void RestoreDisplay(void)
+{
+    Handle state = NULL;
+    unsigned long depthMode = gSavedMode.csMode;
+
+    if (!gModeSwitched)
+        return;
+    gModeSwitched = 0;
+    DMBeginConfigureDisplays(&state);
+    DMSetDisplayMode(GetMainDevice(), gSavedMode.csData, &depthMode, 0, state);
+    DMEndConfigureDisplays(state);
+    DebugLog("SGP: display mode restored");
+}
+
+/* The PowerBook's Control Strip floats above every window; ControlStripLib
+   is missing on Macs without it, so it is looked up at run time. */
+typedef pascal Boolean (*ControlStripVisibleProc)(void);
+typedef pascal void (*ControlStripShowProc)(Boolean show);
+static ControlStripShowProc gShowControlStrip;
+static int gControlStripHidden;
+
+static void HideControlStrip(void)
+{
+    CFragConnectionID connection;
+    Ptr main = NULL, visible = NULL, show = NULL;
+    Str255 error;
+
+    if (GetSharedLibrary((ConstStr63Param) "\pControlStripLib", kPowerPCCFragArch, kReferenceCFrag,
+                         &connection, &main, error) != noErr)
+        return;
+    if (FindSymbol(connection, (ConstStr255Param) "\pSBIsControlStripVisible", &visible, NULL) != noErr ||
+        FindSymbol(connection, (ConstStr255Param) "\pSBShowHideControlStrip", &show, NULL) != noErr)
+        return;
+    gShowControlStrip = (ControlStripShowProc)show;
+    if (((ControlStripVisibleProc)visible)()) {
+        gShowControlStrip(false);
+        gControlStripHidden = 1;
+        DebugLog("SGP: Control Strip hidden");
+    }
+}
+
+static void RestoreControlStrip(void)
+{
+    if (gControlStripHidden && gShowControlStrip)
+        gShowControlStrip(true);
+    gControlStripHidden = 0;
+}
+
+/* ------------------------------------------------------------------ */
 
 int SGPPlatformInitialize(void)
 {
     SDL_Surface *surface;
 
-    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0)
-        return 0;
+    /* First, so macdbg's live log has every line. */
+    JA2MacDbgInit();
     DebugLog("JA2 PPC startup: original game on the Mac SGP (language %s)",
 #if defined(JA2_LANGUAGE_GERMAN)
              "german"
@@ -408,6 +708,26 @@ int SGPPlatformInitialize(void)
 #endif
     );
     JA2OptionsLoad();
+    /* Before any sound channel or Time Manager task exists. */
+    SGPHoldApplication();
+    /* Before SDL_Init, which takes the desktop's size. */
+    if (JA2OptionsSwitchDisplay())
+        SwitchDisplay(SGP_SCREEN_WIDTH, SGP_SCREEN_HEIGHT);
+    if (SDL_Init(SDL_INIT_VIDEO | SDL_INIT_TIMER) != 0) {
+        RestoreDisplay();
+        return 0;
+    }
+    /* RA2/Siedler 4 PPC: yield to other processes only every
+       yield_ticks (default 10 s); each yield can lose a quarter of a
+       second to a background process. Input comes from GetOSEvent in
+       between (SDL patches 0001, 0003). */
+    Mac_YieldTicks = JA2OptionsYieldTicks();
+    gLoadYieldTicks = JA2OptionsLoadYieldTicks();
+#if defined(JA2_PROFILE)
+    Mac_YieldHook = YieldHook;
+#endif
+    DebugLog("SGP: yield every %lu ticks, during loads every %lu ticks", Mac_YieldTicks,
+             gLoadYieldTicks);
     JA2ProfInit();
     gWindow = SDL_CreateWindow("JA2 PPC", SDL_WINDOWPOS_UNDEFINED, SDL_WINDOWPOS_UNDEFINED,
                                SGP_SCREEN_WIDTH, SGP_SCREEN_HEIGHT, SDL_WINDOW_SHOWN);
@@ -416,10 +736,20 @@ int SGPPlatformInitialize(void)
         SDL_Quit();
         return 0;
     }
+    if (gModeSwitched) {
+        if (SDL_SetWindowFullscreen(gWindow, SDL_WINDOW_FULLSCREEN_DESKTOP) != 0)
+            DebugLog("SGP: full screen failed: %s", SDL_GetError());
+        /* The full-screen window lies under the menu bar otherwise. */
+        HideMenuBar();
+        HideControlStrip();
+    }
     surface = SDL_GetWindowSurface(gWindow);
     if (surface != NULL)
         DebugLog("SGP: window surface format %s",
                  SDL_GetPixelFormatName(surface->format->format));
+    gDirectPresent = JA2OptionsDirectPresent() && macwindow != NULL;
+    DebugLog("SGP: present %s", gDirectPresent ? "with one CopyBits per rectangle (direct)"
+                                               : "through the SDL window buffer");
     /* The SGP draws its own mouse cursor into the frame (video.c). */
     SDL_ShowCursor(SDL_DISABLE);
 
@@ -428,6 +758,7 @@ int SGPPlatformInitialize(void)
     gpSGPPumpEvents = PumpEvents;
     gpSGPWarpMouse = WarpMouse;
     JA2AutotestInit();
+    JA2RecordInit();
     return 1;
 }
 
@@ -438,7 +769,16 @@ void SGPPlatformFrameBegin(void)
 
 void SGPPlatformShutdown(void)
 {
+    /* Ends a script the game quit before its end (expect_exit: "done",
+       else "interrupted") and closes the input recording. */
+    JA2AutotestShutdown();
     JA2ProfShutdown();
+    JA2MacDbgShutdown();
+    if (gModeSwitched) {
+        ShowMenuBar();
+        RestoreControlStrip();
+        RestoreDisplay();
+    }
 }
 
 void SGPPlatformFrameEnd(void)
@@ -459,4 +799,9 @@ void SGPPlatformFrameEnd(void)
     }
     if (JA2AutotestShouldQuit())
         gfProgramIsRunning = FALSE;
+    JA2MacDbgFrame();
+    if (JA2MacDbgQuitRequested()) {
+        DebugLog("macdbg: quit requested by the host");
+        gfProgramIsRunning = FALSE;
+    }
 }

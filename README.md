@@ -5,10 +5,19 @@ to a native classic PowerPC Macintosh application for Mac OS 9. The target is
 built with [Retro68](https://github.com/autc04/Retro68), using InterfaceLib,
 QuickDraw, and the classic PowerPC PEF format.
 
-The original source is a VC6 Win32/DirectX project. The Mac target is being
-migrated incrementally from the original Standard Gaming Platform layer. The
-current target provides a native PPC application shell, German-focused data
-bundling, SLF archive inspection, and initial STCI/ETRLE image support.
+The port compiles the original game sources (a VC6 Win32/DirectX project)
+on a Mac OS 9 reimplementation of the Standard Gaming Platform: SDL2 for the
+window and input, QuickDraw `CopyBits` for the picture, the Sound Manager
+for sound, the File Manager for the game's SLF archives.
+
+**Status (milestone m3.4, 2026-11-29): not a playable game yet.** The
+intro films, all menus (options, game settings, credits) and the whole
+laptop work like the Windows original: e-mail, the web sites (AIM, MERC,
+Bobby Ray, IMP, florist, funeral, insurance), files, history, personnel,
+finances, hiring a merc with the video conference and speech. Tactical
+combat, the strategic map and save games are not ported yet (docs/plan.md,
+phases 4-6); those screens show a notice and return to the main menu.
+German first, English later.
 
 ## Port Attribution
 
@@ -27,137 +36,114 @@ owned installation, such as the GOG release. The build expects the installation
 root to contain `Ja2.ini` and `Data/`. Do not commit or redistribute the
 copyrighted data archives.
 
-## Retro68 Prerequisites
+## Set up your own copy (GOG version)
 
-- Retro68 with the `powerpc-apple-macos` target built
-- CMake 3.9 or later
-- GNU Make
-- A legally owned JA2 installation for data bundling
-- InfiniteMac, SheepShaver, or a Power Macintosh running Mac OS 9 for testing
+What you need:
+
+- **Jagged Alliance 2 from GOG** (sold as *Jagged Alliance 2 Gold*;
+  version 1.12, **German language**: the current builds are German and need
+  the German data, `German.slf`). The game data is copyrighted and is not
+  part of this repository or its releases.
+- A **PowerPC Mac** with Mac OS 8.6–9.2.2 (tested: PowerBook G3 333 MHz,
+  Mac OS 9.2.2), 64 MB RAM or more, a screen larger than 640x480 at
+  thousands of colours, about 1 GB free disk space (HFS or HFS+).
+  Details: docs/requirements.md.
+
+Steps:
+
+1. **Get the data out of the GOG installer.** Download the offline
+   installer (`setup_jagged_alliance_2_*.exe`) from your GOG library and
+   either install it on Windows (or under Wine) or unpack it on Linux/macOS
+   with [innoextract](https://constexpr.org/innoextract/):
+
+   ```bash
+   innoextract --list-languages setup_jagged_alliance_2_*.exe
+   innoextract --language de --output-dir ja2-gog setup_jagged_alliance_2_*.exe
+   ```
+
+   Use the language code the first command lists for German. You need the
+   folder that holds `Ja2.ini` and `Data/` (23 `.slf` archives, about
+   930 MB, among them `German.slf`).
+2. **Copy it to the Mac** into one folder, for example
+   `Macintosh HD:Games:JA2`: `Ja2.ini` and the complete `Data` folder
+   (keep the names; upper/lower case does not matter). Any way works that
+   copies plain files: a network share, FTP, a CD-R, or `hcopy` from
+   hfsutils into an emulator's disk image.
+3. **Get the app** from the [latest release](https://github.com/bertibertig/ja2-ppc/releases/latest):
+   `JA2PPC.bin` is a MacBinary file. Open it on the Mac with StuffIt
+   Expander (or transfer it with a MacBinary-aware tool) so that it
+   becomes the application `JA2PPC`, and put it into the same folder as
+   `Ja2.ini` and `Data`. Put the release's `options.cfg` beside it too
+   (optional; the defaults are the same).
+4. **Memory:** the app asks for 32 MB (Finder: *Get Info > Memory*). Leave
+   virtual memory on or off as you like.
+5. **Start `JA2PPC`.** The game runs in a 640x480 window; Command-Q quits.
+   One-button mouse: Control-click is the right mouse button. For full
+   screen set `display_mode=switch` in `options.cfg` (not tested yet).
+
+The game writes `Ja2.set` (settings) and `Data/Temp` into that folder.
+Problems: open an issue with what you did and what you saw (template
+*Playtest-Bug*).
+
+## Build it yourself
+
+### Prerequisites
+
+- [Retro68](https://github.com/autc04/Retro68) with the
+  `powerpc-apple-macos` target built, CMake 3.10 or later, GNU Make, Ninja
+- The SDL2 fork for classic Mac OS: `git submodule update --init --recursive`
+  (`retro68/third_party/sdl2macos9`)
+- The GOG data as above
+- For tests: a PowerPC Mac with [macdbg](https://github.com/bertibertig/macppc-debug-interface)'s
+  MacDbgAgent, and/or QEMU (`qemu-system-ppc`) with a Mac OS 9.2.2 disk image
 
 Machine-specific paths are kept out of the repository. Copy
 `local.env.example` to `local.env` (git-ignored) and set the Retro68
-toolchain root, the JA2 data directory, and the emulator paths there; the
-scripts in `tools/` read it automatically. The examples below use these
-variables, for example the toolchain file:
+toolchain root, the JA2 data directory, the emulator directory and the
+macdbg checkout there; the scripts in `tools/` read it automatically. Run
+`. tools/local-env.sh` in your shell to load them for manual commands.
 
-```text
-$RETRO68_TOOLCHAIN/powerpc-apple-macos/cmake/retroppc.toolchain.cmake
+### Builds
+
+```bash
+tools/build-german-debug.sh        # retro68/build-german-debug: debug log, macdbg channel
 ```
 
-Run `. tools/local-env.sh` in your shell to load them for manual commands.
+By hand (release: no debug log):
 
-## German Debug Build
-
-German is the default language and diagnostics are enabled by default. This
-build opens a separate `JA2 Debug` window and writes `JA2PPC-Debug.log` beside
-the application when run on the Mac.
-
-```sh
-cmake -S retro68 -B retro68/build-german-debug \
+```bash
+cmake -S retro68 -B retro68/build-german-release -G Ninja \
   -DCMAKE_TOOLCHAIN_FILE=$RETRO68_TOOLCHAIN/powerpc-apple-macos/cmake/retroppc.toolchain.cmake \
-  -DJA2_DATA_DIR="$JA2_DATA_DIR" \
-  -DJA2_LANGUAGE=german \
-  -DJA2_DEBUG_BUILD=ON
-cmake --build retro68/build-german-debug --clean-first
+  -DJA2_DATA_DIR="$JA2_DATA_DIR" -DJA2_LANGUAGE=german -DJA2_DEBUG_BUILD=OFF
+cmake --build retro68/build-german-release
 ```
 
-## German Release Build
+Options: `JA2_LANGUAGE=english|german`, `JA2_DEBUG_BUILD` (writes
+`JA2PPC-Debug.log` beside the app), `JA2_PROFILE` (frame profiler,
+`JA2PROF.csv`), `JA2_MACDBG_DIR` (macdbg client: live log, checkpoints,
+variables, remote commands; GPL-3, so only for local builds, never for
+distributed binaries), `JA2_MACDBG_PROFILE`. Each build creates
+`JA2PPC.bin` (MacBinary), `JA2PPC.APPL`, `JA2PPC.dsk` and, with
+`JA2_DATA_DIR`, a `JA2PPC Bundle/` with the data for local tests.
 
-The release build keeps the German language but disables the diagnostics
-window and log:
+## Testing
 
-```sh
-cmake -S retro68 -B retro68/build-german-release \
-  -DCMAKE_TOOLCHAIN_FILE=$RETRO68_TOOLCHAIN/powerpc-apple-macos/cmake/retroppc.toolchain.cmake \
-  -DJA2_DATA_DIR="$JA2_DATA_DIR" \
-  -DJA2_LANGUAGE=german \
-  -DJA2_DEBUG_BUILD=OFF
-cmake --build retro68/build-german-release --clean-first
-```
+| Level | Command | Where |
+|---|---|---|
+| Regression | `tools/regress.sh [--emu]` | 32-bit Linux host build running the autotest scripts (`tests/regress.txt`); `--emu` also in the QEMU VM |
+| Emulator | `tools/os9-emu.sh agent-start`, then `tools/machw.py --target qemu-os9 autotest tests/autotest/<x>.txt` | Mac OS 9.2.2 in QEMU with MacDbgAgent; every macdbg tool works there |
+| Hardware | `tools/machw.py autotest tests/autotest/<x>.txt` | the real PowerBook G3 through macdbg (MAC_HARDWARE.md) |
+| Windows original | `tools/winref.sh start`, `tools/winref.sh run tests/autotest/<x>.txt` | GOG `ja2.exe` under Wine on a private X display |
+| Playtest | `tools/playtest.sh`, `tools/playtest.sh report` | by hand in the QEMU VM, input recorded and replayable (docs/playtest.md) |
 
-## English Debug Build
+Autotest scripts (`tests/autotest/`, commands in `retro68/ja2_autotest.c`)
+run unchanged in all of them. Compare screens with
+`tools/compare_screens.py`. Performance: `ja2-profile` skill, only on real
+hardware. Git hook against committing game data:
+`git config core.hooksPath tools/hooks`.
 
-English is available explicitly for comparison testing:
+## Documentation
 
-```sh
-cmake -S retro68 -B retro68/build-english-debug \
-  -DCMAKE_TOOLCHAIN_FILE=$RETRO68_TOOLCHAIN/powerpc-apple-macos/cmake/retroppc.toolchain.cmake \
-  -DJA2_DATA_DIR="$JA2_DATA_DIR" \
-  -DJA2_LANGUAGE=english \
-  -DJA2_DEBUG_BUILD=ON
-cmake --build retro68/build-english-debug --clean-first
-```
-
-## English Release Build
-
-```sh
-cmake -S retro68 -B retro68/build-english-release \
-  -DCMAKE_TOOLCHAIN_FILE=$RETRO68_TOOLCHAIN/powerpc-apple-macos/cmake/retroppc.toolchain.cmake \
-  -DJA2_DATA_DIR="$JA2_DATA_DIR" \
-  -DJA2_LANGUAGE=english \
-  -DJA2_DEBUG_BUILD=OFF
-cmake --build retro68/build-english-release --clean-first
-```
-
-## Build Results
-
-Each data-enabled build creates:
-
-```text
-retro68/<build-directory>/JA2PPC.bin
-retro68/<build-directory>/JA2PPC.APPL
-retro68/<build-directory>/JA2PPC.dsk
-retro68/<build-directory>/JA2PPC Bundle/
-```
-
-Use `JA2PPC.bin` or `JA2PPC.dsk` with InfiniteMac. The raw `.APPL` file is a
-PPC data fork and may fail when transferred without its classic Mac resource
-metadata. The `JA2PPC Bundle` contains the application, `Ja2.ini`, and the
-complete selected `Data/` tree for deployment.
-
-## DingusPPC Debug Workflow
-
-The repository's `opencode.json` identifies the local DingusPPC checkout. Use
-the wrapper below to configure and build the German debug target, deploy the
-bundle to `.dingusppc/deploy/`, validate the emulator installation, and run a
-bounded emulator smoke test when a bootable Mac OS disk is configured:
-
-```sh
-JA2_DATA_DIR="/path/to/Jagged Alliance 2" \
-DINGUS_HDD_IMAGE="/path/to/System-9.dsk" \
-DINGUS_BOOTROM="$DINGUS_ROOT/build/bin/1997-11 - 78F57389 - Power Mac G3 (v3).ROM" \
-./tools/dingusppc-ja2.sh all
-```
-
-`DINGUS_BOOTROM` is optional when exactly one ROM is present in the configured
-DingusPPC `build/bin` directory. `DINGUS_HDD_IMAGE` must be a bootable Mac OS
-image because DingusPPC cannot boot a host directory or a raw `.APPL` file.
-The generated `JA2PPC.dsk` and complete `JA2PPC Bundle` are staged for
-transfer, but the wrapper does not modify the supplied OS disk image. Use
-`build`, `deploy`, `test`, or `run` for individual steps. The emulator stops
-after 30 seconds by default; override this with `DINGUS_TIMEOUT`.
-
-## Real PowerBook G3 Workflow
-
-The repository includes `.mcp.json` for the macdbg deployment/logging
-workflow (MacDbgAgent on the G3, macdbg MCP/CLI on the build machine). See
-`MAC_HARDWARE.md` for build-machine setup, MacDbgAgent installation on the
-G3, network safety, and the run sequence (`tools/machw.py autotest`,
-`project_run`). This provides remote deployment, log and screenshot
-retrieval and remote input, not source-level breakpoints or register
-debugging.
-
-## Current Port Status
-
-The current application is not yet the complete game. Remaining work includes:
-
-- General portable SLF file lookup and streaming reads
-- Complete STCI image decoding and QuickDraw rendering
-- Intro SMK/Smacker video playback and skipping
-- Startup state sequencing from initialization through the intro
-- German main-menu text and button rendering
-- Main-menu mouse and keyboard handling
-- Audio, timers, file paths, save games, and remaining Win32 dependencies
-
-The original VC6 projects remain available under `ja2/Build/` for reference.
+`docs/` — plan and milestones, findings, todo, requirements, playtests;
+`AGENTS.md` — porting rules and the platform layer; `MAC_HARDWARE.md` —
+the PowerBook and macdbg setup.

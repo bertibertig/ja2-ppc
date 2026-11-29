@@ -55,3 +55,10 @@ tools/winref.sh stop
   Only start it when the user asks.
 - `reset` deletes the game copy (save games, settings) but keeps the prefix.
 - Call `stop` when done so Wine and Xvfb do not keep running.
+
+## Scripted runs (since m3.4)
+
+`tools/winref.sh run tests/autotest/<x>.txt` plays an autotest script on
+the original (waits, clicks, `down`/`up`, keys with hold time, shots into
+`.winref-out/<x>/`); `expect`/`file`/`seed`/`warp` are skipped, `waitfor`
+waits 3 s. Compare its shots with the Mac's of the same script.
