@@ -282,3 +282,45 @@ PowerBook G3, same script and machine state, `b3227ac` vs. m3.4
 - **macdbg client:** `MDB_Init` costs nothing measurable; the live log,
   checkpoints, variables and `dbg_cmd` remote input work on the PowerBook
   and in the QEMU agent VM.
+
+
+## Time passing and arrivals (m3.5, 2026-11-29)
+
+- **No time passes in the laptop on Windows either:** `UpdateClock`
+  (Game Clock.c) only advances on GAME_SCREEN and MAP_SCREEN. The player
+  leaves the laptop for the map screen and compresses time there. Until
+  Phase 5 the tests use the autotest `warp` (the original `WarpGameTime`,
+  events processed) as the stand-in for that time compression.
+- **Arrival needs squads and groups:** `MercArrivesCallback` puts the merc
+  into a squad (`AddCharacterToAnySquad`, Tactical/Squads.c), and squads
+  are movement groups (Strategic/Strategic Movement.c). With both stand-ins
+  the merc stayed "Transit" forever; with Squads.c alone `GetGroup` returned
+  NULL and `InitSquads` crashed. Both are ported now, with Strategic Merc
+  Handler.c (daily merc update, contracts) and Strategic Event Handler.c
+  (early-morning and NPC events). `GivenMvtGroupIdFindVehicleId` (Vehicles.c
+  stand-in) returns -1, the original "no vehicle".
+- **"Game just started" ends in tactical:** `gTacticalStatus.fDidGameJustStart`
+  is cleared only when the tactical screen is first entered after the
+  helicopter drop (gamescreen.c). While it is set, every hire gets the first
+  day's arrival time (day 1, 07:00) and the chopper insertion; a M.E.R.C. hire
+  on day 3 said "kommt am 1 um ca. 07:00". The autotest command `landed` does
+  what gamescreen.c does, so later hires arrive the next day as on Windows
+  (Haywire: "am 3. um ca. 19:00").
+- **Quotes during a warp:** arrival and contract quotes start during the
+  warp. The laptop runs the dialogue queue only on the AIM and M.E.R.C. pages,
+  so on other pages the quote box froze half closed and blocked input.
+  Entering the laptop from the map screen stops any speech
+  (`EnterLaptop`), so `warp` now empties the queue and stops the speech
+  afterwards (`JA2PPCTestAfterWarp`), as if the quotes had played on the map.
+  Because no sector is loaded (`gWorldSectorX` 0), the first merc gets the
+  north insertion instead of the chopper one and his arrival quote plays;
+  Phase 4 (Omerta loaded) brings the original helicopter path back.
+- **Random availability after daily updates:** with `MercDailyUpdate` ported,
+  mercs go on and off assignment each day, as on Windows. With `seed 1`,
+  Biff is "nicht da" on day 3, so `phase3-time.txt` hires the next
+  M.E.R.C. merc, Haywire.
+- Still stand-ins on these paths: `HandleUnhiredMercImprovement`/`Deaths`
+  (Campaign.c: unhired mercs' stats and deaths over the days),
+  `DailyMoraleUpdate` and `HandleMoraleEvent` (Morale.c), the map screen's
+  waiting-list queue (`AddSoldierToWaitingListQueue`), Strategic Pathing
+  (merc paths), town reputation and creature events.

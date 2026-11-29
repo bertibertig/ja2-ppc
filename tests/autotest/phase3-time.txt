@@ -1,0 +1,120 @@
+# m3.5: time passing and arrivals. Hire Gus Tarballs through AIM for one
+# week without gear, warp to his arrival on day 1 (EVENT_DELAYED_HIRING_OF_
+# MERC: squad 1 in Omerta), end the game start as the first tactical entry
+# would ("landed"), insure him at "Hammer, Amboss und Steigbuegel", warp to
+# Speck's e-mail (day 3, 07:00), open a M.E.R.C. account, hire Haywire (Biff
+# is away after the daily updates with this seed) and warp to his arrival.
+# "warp" stands in for the map screen's time compression (Phase 5).
+timeout 600
+wait 20000
+expect main
+click 318 286
+wait 3000
+expect difficulty
+click 200 437
+wait 2000
+expect msgbox
+click 278 314
+wait 8000
+expect intro
+seed 1
+key Escape
+waitfor laptop 30000
+wait 3000
+click 549 100
+wait 3000
+click 325 234
+wait 3000
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 278 275
+wait 5000
+click 228 258
+wait 6000
+click 160 160
+wait 6000
+shot time_hire_gus
+click 380 409
+wait 9000
+shot time_hire_conference
+click 283 193
+wait 3000
+click 300 185
+wait 1000
+click 410 161
+wait 2000
+shot time_contract
+click 307 244
+wait 8000
+shot time_hired
+log warp to Gus's arrival
+warp 420
+wait 3000
+landed
+click 60 208
+wait 4000
+shot time_arrived
+click 60 112
+wait 4000
+click 548 433
+wait 5000
+click 360 357
+wait 6000
+click 537 416
+wait 6000
+shot time_ins_contract
+click 252 374
+wait 3000
+shot time_ins_confirm
+log warp to Speck's e-mail
+warp 2880
+wait 3000
+click 325 234
+wait 2000
+click 60 80
+wait 4000
+shot time_mail
+click 300 197
+wait 4000
+shot time_speck
+click 561 103
+wait 2000
+click 60 112
+wait 3000
+click 60 112
+wait 2000
+click 160 148
+wait 14000
+shot time_merc
+click 403 325
+wait 5000
+click 180 401
+wait 5000
+click 403 396
+wait 8000
+click 520 401
+wait 5000
+shot time_merc_haywire
+click 310 401
+wait 8000
+shot time_merc_hired
+click 360 250
+wait 3000
+log warp to Haywire's arrival
+warp 1440
+wait 3000
+click 60 208
+wait 4000
+shot time_team
+click 575 188
+wait 2000
+shot time_team_haywire
+click 60 255
+wait 4000
+shot time_finances
+click 60 176
+wait 4000
+shot time_history
+quit

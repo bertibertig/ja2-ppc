@@ -208,12 +208,17 @@ void HandleHelicopterOnGroundSkyriderProfile( void ) { NOT_PORTED( "HandleHelico
 BOOLEAN SoldierAboardAirborneHeli( SOLDIERTYPE *pSoldier ) { NOT_PORTED( "SoldierAboardAirborneHeli", "Strategic/Map Screen Helicopter.c" ); return( 0 ); }
 void UpdateRefuelSiteAvailability( void ) { NOT_PORTED( "UpdateRefuelSiteAvailability", "Strategic/Map Screen Helicopter.c" ); }
 INT32 iHelicopterVehicleId = -1;
+BOOLEAN RemoveSoldierFromHelicopter( SOLDIERTYPE *pSoldier ) { NOT_PORTED( "RemoveSoldierFromHelicopter", "Strategic/Map Screen Helicopter.c" ); return( 0 ); }
+BOOLEAN HandleHeliEnteringSector( INT16 sX, INT16 sY ) { NOT_PORTED( "HandleHeliEnteringSector", "Strategic/Map Screen Helicopter.c" ); return( 0 ); }
+BOOLEAN IsGroupTheHelicopterGroup( GROUP *pGroup ) { NOT_PORTED( "IsGroupTheHelicopterGroup", "Strategic/Map Screen Helicopter.c" ); return( 0 ); }
+BOOLEAN fHelicopterIsAirBorne = FALSE;
 
 // ---------------------------------------------------------------------------
 // Strategic/Map Screen Interface Border.c
 
 void InitMapScreenFlags( void ) { NOT_PORTED( "InitMapScreenFlags", "Strategic/Map Screen Interface Border.c" ); }
 INT32 giMapBorderButtons[ 6 ] = { -1, -1, -1, -1, -1, -1 };
+BOOLEAN fShowAircraftFlag = FALSE;
 
 // ---------------------------------------------------------------------------
 // Strategic/Map Screen Interface Bottom.c
@@ -346,6 +351,11 @@ INT32 giBoxY = 0;
 INT32 giContractHighLine = -1;
 UINT32    guiPOPUPBORDERS;
 UINT32    guiPOPUPTEX;
+void NotifyPlayerOfInvasionByEnemyForces( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ, MSGBOX_CALLBACK ReturnCallback ) { NOT_PORTED( "NotifyPlayerOfInvasionByEnemyForces", "Strategic/Map Screen Interface.c" ); }
+void RandomMercInGroupSaysQuote( GROUP *pGroup, UINT16 usQuoteNum ) { NOT_PORTED( "RandomMercInGroupSaysQuote", "Strategic/Map Screen Interface.c" ); }
+void SetOrtaAsFound( void ) { NOT_PORTED( "SetOrtaAsFound", "Strategic/Map Screen Interface.c" ); }
+void SetSAMSiteAsFound( UINT8 uiSamIndex ) { NOT_PORTED( "SetSAMSiteAsFound", "Strategic/Map Screen Interface.c" ); }
+void SetTixaAsFound( void ) { NOT_PORTED( "SetTixaAsFound", "Strategic/Map Screen Interface.c" ); }
 
 // ---------------------------------------------------------------------------
 // Strategic/Meanwhile.c
@@ -386,6 +396,9 @@ GROUP *gpBattleGroup = NULL;
 SOLDIERTYPE *gpTacticalTraversalChosenSoldier = NULL;
 GROUP *gpTacticalTraversalGroup = NULL;
 BOOLEAN gfRenderPBInterface;
+BOOLEAN gfAutoAmbush = FALSE;
+BOOLEAN gfDisplayPotentialRetreatPaths = FALSE;
+BOOLEAN gfHighPotentialForAmbush = FALSE;
 
 // ---------------------------------------------------------------------------
 // Strategic/Queen Command.c
@@ -403,6 +416,7 @@ void ProcessQueenCmdImplicationsOfDeath( SOLDIERTYPE *pSoldier ) { NOT_PORTED( "
 void EndTacticalBattleForEnemy() { NOT_PORTED( "EndTacticalBattleForEnemy", "Strategic/Queen Command.c" ); }
 UINT8 NumHostilesInSector( INT16 sSectorX, INT16 sSectorY, INT16 sSectorZ ) { NOT_PORTED( "NumHostilesInSector", "Strategic/Queen Command.c" ); return( 0 ); }
 BOOLEAN PrepareEnemyForSectorBattle() { NOT_PORTED( "PrepareEnemyForSectorBattle", "Strategic/Queen Command.c" ); return( 0 ); }
+void AddPossiblePendingEnemiesToBattle() { NOT_PORTED( "AddPossiblePendingEnemiesToBattle", "Strategic/Queen Command.c" ); }
 
 // ---------------------------------------------------------------------------
 // Strategic/Scheduling.c
@@ -422,33 +436,15 @@ void InvestigateSector( UINT8 ubSectorID ) { NOT_PORTED( "InvestigateSector", "S
 void KillStrategicAI() { NOT_PORTED( "KillStrategicAI", "Strategic/Strategic AI.c" ); }
 void StrategicHandleMineThatRanOut( UINT8 ubSectorID ) { NOT_PORTED( "StrategicHandleMineThatRanOut", "Strategic/Strategic AI.c" ); }
 void ExecuteStrategicAIAction( UINT16 usActionCode, INT16 sSectorX, INT16 sSectorY ) { NOT_PORTED( "ExecuteStrategicAIAction", "Strategic/Strategic AI.c" ); }
+void RemoveGroupFromStrategicAILists( UINT8 ubGroupID ) { NOT_PORTED( "RemoveGroupFromStrategicAILists", "Strategic/Strategic AI.c" ); }
+void RepollSAIGroup( GROUP *pGroup ) { NOT_PORTED( "RepollSAIGroup", "Strategic/Strategic AI.c" ); }
+BOOLEAN StrategicAILookForAdjacentGroups( GROUP *pGroup ) { NOT_PORTED( "StrategicAILookForAdjacentGroups", "Strategic/Strategic AI.c" ); return( 0 ); }
+UINT8		gubNumAwareBattles			= 0;
 
 // ---------------------------------------------------------------------------
 // Strategic/Strategic Event Handler.c
 
-void AddSecondAirportAttendant( void ) { NOT_PORTED( "AddSecondAirportAttendant", "Strategic/Strategic Event Handler.c" ); }
-void BobbyRayPurchaseEventCallback( UINT8 ubOrderID ) { NOT_PORTED( "BobbyRayPurchaseEventCallback", "Strategic/Strategic Event Handler.c" ); }
-void HandleEarlyMorningEvents( void ) { NOT_PORTED( "HandleEarlyMorningEvents", "Strategic/Strategic Event Handler.c" ); }
-void HandleNPCSystemEvent( UINT32 uiEvent ) { NOT_PORTED( "HandleNPCSystemEvent", "Strategic/Strategic Event Handler.c" ); }
-void MakeCivGroupHostileOnNextSectorEntrance( UINT8 ubCivGroup ) { NOT_PORTED( "MakeCivGroupHostileOnNextSectorEntrance", "Strategic/Strategic Event Handler.c" ); }
-void RemoveAssassin( UINT8 ubProfile ) { NOT_PORTED( "RemoveAssassin", "Strategic/Strategic Event Handler.c" ); }
 UINT8		gubCambriaMedicalObjects;
-void CheckForKingpinsMoneyMissing( BOOLEAN fFirstCheck ) { NOT_PORTED( "CheckForKingpinsMoneyMissing", "Strategic/Strategic Event Handler.c" ); }
-void CheckForMissingHospitalSupplies( void ) { NOT_PORTED( "CheckForMissingHospitalSupplies", "Strategic/Strategic Event Handler.c" ); }
-
-// ---------------------------------------------------------------------------
-// Strategic/Strategic Merc Handler.c
-
-void HourlyCamouflageUpdate( void ) { NOT_PORTED( "HourlyCamouflageUpdate", "Strategic/Strategic Merc Handler.c" ); }
-void MercComplainAboutEquipment( UINT8 ubProfile ) { NOT_PORTED( "MercComplainAboutEquipment", "Strategic/Strategic Merc Handler.c" ); }
-void MercDailyUpdate() { NOT_PORTED( "MercDailyUpdate", "Strategic/Strategic Merc Handler.c" ); }
-void MercsContractIsFinished( UINT8 ubID ) { NOT_PORTED( "MercsContractIsFinished", "Strategic/Strategic Merc Handler.c" ); }
-void RPCWhineAboutNoPay( UINT8 ubID ) { NOT_PORTED( "RPCWhineAboutNoPay", "Strategic/Strategic Merc Handler.c" ); }
-BOOLEAN SoldierHasWorseEquipmentThanUsedTo( SOLDIERTYPE *pSoldier ) { NOT_PORTED( "SoldierHasWorseEquipmentThanUsedTo", "Strategic/Strategic Merc Handler.c" ); return( 0 ); }
-void UpdateBuddyAndHatedCounters( void ) { NOT_PORTED( "UpdateBuddyAndHatedCounters", "Strategic/Strategic Merc Handler.c" ); }
-BOOLEAN fProcessingAMerc = FALSE;
-SOLDIERTYPE *pProcessingSoldier = NULL;
-void StrategicHandlePlayerTeamMercDeath( SOLDIERTYPE *pSoldier ) { NOT_PORTED( "StrategicHandlePlayerTeamMercDeath", "Strategic/Strategic Merc Handler.c" ); }
 
 // ---------------------------------------------------------------------------
 // Strategic/Strategic Movement Costs.c
@@ -1031,29 +1027,15 @@ UINT8 gubEncryptionArray3[ BASE_NUMBER_OF_ROTATION_ARRAYS * 3 ][ NEW_ROTATION_AR
 BOOLEAN SectorIsImpassable( INT16 sSector ) { NOT_PORTED( "SectorIsImpassable", "Strategic/Strategic Movement Costs.c" ); return( 0 ); }
 
 // ---------------------------------------------------------------------------
-// Strategic/Strategic Movement.c
-
-BOOLEAN AddWaypointToPGroup( GROUP* pGroup, UINT8 ubSectorX, UINT8 ubSectorY ) { NOT_PORTED( "AddWaypointToPGroup", "Strategic/Strategic Movement.c" ); return( 0 ); }
-GROUP* CreateNewEnemyGroupDepartingFromSector( UINT32 uiSector, UINT8 ubNumAdmins, UINT8 ubNumTroops, UINT8 ubNumElites ) { NOT_PORTED( "CreateNewEnemyGroupDepartingFromSector", "Strategic/Strategic Movement.c" ); return( NULL ); }
-void GroupArrivedAtSector( UINT8 ubGroupID, BOOLEAN fCheckForBattle, BOOLEAN fNeverLeft ) { NOT_PORTED( "GroupArrivedAtSector", "Strategic/Strategic Movement.c" ); }
-UINT8 PlayerMercsInSector( UINT8 ubSectorX, UINT8 ubSectorY, UINT8 ubSectorZ ) { NOT_PORTED( "PlayerMercsInSector", "Strategic/Strategic Movement.c" ); return( 0 ); }
-void RemoveAllGroups() { NOT_PORTED( "RemoveAllGroups", "Strategic/Strategic Movement.c" ); }
-BOOLEAN AddPlayerToGroup( UINT8 ubGroupID, SOLDIERTYPE *pSoldier ) { NOT_PORTED( "AddPlayerToGroup", "Strategic/Strategic Movement.c" ); return( 0 ); }
-BOOLEAN AttemptToMergeSeparatedGroups( GROUP *pGroup, BOOLEAN fDecrementTraversals ) { NOT_PORTED( "AttemptToMergeSeparatedGroups", "Strategic/Strategic Movement.c" ); return( 0 ); }
-UINT8 CreateNewPlayerGroupDepartingFromSector( UINT8 ubSectorX, UINT8 ubSectorY ) { NOT_PORTED( "CreateNewPlayerGroupDepartingFromSector", "Strategic/Strategic Movement.c" ); return( 0 ); }
-GROUP* GetGroup( UINT8 ubGroupID ) { NOT_PORTED( "GetGroup", "Strategic/Strategic Movement.c" ); return( NULL ); }
-INT32 GetSectorMvtTimeForGroup( UINT8 ubSector, UINT8 ubDirection, GROUP *pGroup ) { NOT_PORTED( "GetSectorMvtTimeForGroup", "Strategic/Strategic Movement.c" ); return( 0 ); }
-BOOLEAN gfUndergroundTacticalTraversal = FALSE;
-void RemoveGroup( UINT8 ubGroupID ) { NOT_PORTED( "RemoveGroup", "Strategic/Strategic Movement.c" ); }
-BOOLEAN RemovePlayerFromGroup( UINT8 ubGroupID, SOLDIERTYPE *pSoldier ) { NOT_PORTED( "RemovePlayerFromGroup", "Strategic/Strategic Movement.c" ); return( 0 ); }
-void ResetMovementForEnemyGroupsInLocation( UINT8 ubSectorX, UINT8 ubSectorY ) { NOT_PORTED( "ResetMovementForEnemyGroupsInLocation", "Strategic/Strategic Movement.c" ); }
-void SetGroupSectorValue( INT16 sSectorX, INT16 sSectorY, INT16 sSectorZ, UINT8 ubGroupID ) { NOT_PORTED( "SetGroupSectorValue", "Strategic/Strategic Movement.c" ); }
-BOOLEAN PlayerIDGroupInMotion( UINT8 ubID ) { NOT_PORTED( "PlayerIDGroupInMotion", "Strategic/Strategic Movement.c" ); return( 0 ); }
-
-// ---------------------------------------------------------------------------
 // Strategic/Strategic Pathing.c
 
 void ClearMercPathsAndWaypointsForAllInGroup( GROUP *pGroup ) { NOT_PORTED( "ClearMercPathsAndWaypointsForAllInGroup", "Strategic/Strategic Pathing.c" ); }
+PathStPtr ClearStrategicPathList( PathStPtr pHeadOfPath, INT16 sMvtGroup ) { NOT_PORTED( "ClearStrategicPathList", "Strategic/Strategic Pathing.c" ); return( 0 ); }
+PathStPtr CopyPaths( PathStPtr pSourcePath, PathStPtr pDestPath ) { NOT_PORTED( "CopyPaths", "Strategic/Strategic Pathing.c" ); return( 0 ); }
+void AddSectorToFrontOfMercPathForAllSoldiersInGroup( GROUP *pGroup, UINT8 ubSectorX, UINT8 ubSectorY ) { NOT_PORTED( "AddSectorToFrontOfMercPathForAllSoldiersInGroup", "Strategic/Strategic Pathing.c" ); }
+PathStPtr GetGroupMercPathPtr( GROUP *pGroup ) { NOT_PORTED( "GetGroupMercPathPtr", "Strategic/Strategic Pathing.c" ); return( 0 ); }
+void RebuildWayPointsForGroupPath( PathStPtr pHeadOfPath, INT16 sMvtGroup ) { NOT_PORTED( "RebuildWayPointsForGroupPath", "Strategic/Strategic Pathing.c" ); }
+PathStPtr RemoveHeadFromStrategicPath( PathStPtr pList ) { NOT_PORTED( "RemoveHeadFromStrategicPath", "Strategic/Strategic Pathing.c" ); return( 0 ); }
 
 // ---------------------------------------------------------------------------
 // Strategic/Strategic Town Loyalty.c
@@ -1114,6 +1096,7 @@ BOOLEAN MilitiaTrainingAllowedInSector( INT16 sSectorX, INT16 sSectorY, INT8 bSe
 BOOLEAN SectorOursAndPeaceful( INT16 sMapX, INT16 sMapY, INT8 bMapZ ) { NOT_PORTED( "SectorOursAndPeaceful", "Strategic/Town Militia.c" ); return( 0 ); }
 void TownMilitiaTrainingCompleted( SOLDIERTYPE *pTrainer, INT16 sMapX, INT16 sMapY ) { NOT_PORTED( "TownMilitiaTrainingCompleted", "Strategic/Town Militia.c" ); }
 SOLDIERTYPE *pMilitiaTrainerSoldier = NULL;
+UINT8 CountAllMilitiaInSector(INT16 sMapX, INT16 sMapY) { NOT_PORTED( "CountAllMilitiaInSector", "Strategic/Town Militia.c" ); return( 0 ); }
 
 // ---------------------------------------------------------------------------
 // Strategic/mapscreen.c
@@ -1203,6 +1186,8 @@ void HourlyProgressUpdate(void) { NOT_PORTED( "HourlyProgressUpdate", "Tactical/
 void MERCMercWentUpALevelSendEmail( UINT8 ubMercMercIdValue ) { NOT_PORTED( "MERCMercWentUpALevelSendEmail", "Tactical/Campaign.c" ); }
 void StatChange(SOLDIERTYPE *pSoldier, UINT8 ubStat, UINT16 usNumChances, UINT8 ubReason) { NOT_PORTED( "StatChange", "Tactical/Campaign.c" ); }
 void HandleAnyStatChangesAfterAttack( void ) { NOT_PORTED( "HandleAnyStatChangesAfterAttack", "Tactical/Campaign.c" ); }
+void HandleUnhiredMercDeaths( INT32 iProfileID ) { NOT_PORTED( "HandleUnhiredMercDeaths", "Tactical/Campaign.c" ); }
+void HandleUnhiredMercImprovement( MERCPROFILESTRUCT *pProfile ) { NOT_PORTED( "HandleUnhiredMercImprovement", "Tactical/Campaign.c" ); }
 
 // ---------------------------------------------------------------------------
 // Tactical/Civ Quotes.c
@@ -1263,6 +1248,7 @@ void HandleSoldierPickupItem( SOLDIERTYPE *pSoldier, INT32 iItemIndex, INT16 sGr
 void HandleSoldierUseRemote( SOLDIERTYPE *pSoldier, INT16 sGridNo ) { NOT_PORTED( "HandleSoldierUseRemote", "Tactical/Handle Items.c" ); }
 void SoldierHandleDropItem( SOLDIERTYPE *pSoldier ) { NOT_PORTED( "SoldierHandleDropItem", "Tactical/Handle Items.c" ); }
 BOOLEAN VerifyGiveItem( SOLDIERTYPE *pSoldier, SOLDIERTYPE **ppTargetSoldier ) { NOT_PORTED( "VerifyGiveItem", "Tactical/Handle Items.c" ); return( 0 ); }
+BOOLEAN MoveItemPools( INT16 sStartPos, INT16 sEndPos ) { NOT_PORTED( "MoveItemPools", "Tactical/Handle Items.c" ); return( 0 ); }
 
 // ---------------------------------------------------------------------------
 // Tactical/Handle UI Plan.c
@@ -1389,6 +1375,7 @@ void InitArmyGunTypes(void) { NOT_PORTED( "InitArmyGunTypes", "Tactical/Inventor
 void AssignCreatureInventory( SOLDIERTYPE *pSoldier ) { NOT_PORTED( "AssignCreatureInventory", "Tactical/Inventory Choosing.c" ); }
 void GenerateRandomEquipment( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass, INT8 bEquipmentRating ) { NOT_PORTED( "GenerateRandomEquipment", "Tactical/Inventory Choosing.c" ); }
 void ReplaceExtendedGuns( SOLDIERCREATE_STRUCT *pp, INT8 bSoldierClass ) { NOT_PORTED( "ReplaceExtendedGuns", "Tactical/Inventory Choosing.c" ); }
+void ResetMortarsOnTeamCount( void ) { NOT_PORTED( "ResetMortarsOnTeamCount", "Tactical/Inventory Choosing.c" ); }
 
 // ---------------------------------------------------------------------------
 // Tactical/Keys.c
@@ -1485,6 +1472,7 @@ INT8 GetMoraleModifier( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "GetMoraleModifie
 void HourlyMoraleUpdate( void ) { NOT_PORTED( "HourlyMoraleUpdate", "Tactical/Morale.c" ); }
 void HandleMoraleEvent( SOLDIERTYPE *pSoldier, INT8 bMoraleEvent, INT16 sMapX, INT16 sMapY, INT8 bMapZ ) { NOT_PORTED( "HandleMoraleEvent", "Tactical/Morale.c" ); }
 void RefreshSoldierMorale( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "RefreshSoldierMorale", "Tactical/Morale.c" ); }
+void DailyMoraleUpdate(SOLDIERTYPE *pSoldier) { NOT_PORTED( "DailyMoraleUpdate", "Tactical/Morale.c" ); }
 
 // ---------------------------------------------------------------------------
 // Tactical/PATHAI.C
@@ -1697,24 +1685,7 @@ void UnMarkMovementReserved( SOLDIERTYPE *pSoldier ) { NOT_PORTED( "UnMarkMoveme
 // ---------------------------------------------------------------------------
 // Tactical/Squads.c
 
-BOOLEAN AddCharacterToAnySquad( SOLDIERTYPE *pCharacter ) { NOT_PORTED( "AddCharacterToAnySquad", "Tactical/Squads.c" ); return( 0 ); }
-BOOLEAN AddCharacterToSquad( SOLDIERTYPE *pCharacter, INT8 bSquadValue ) { NOT_PORTED( "AddCharacterToSquad", "Tactical/Squads.c" ); return( 0 ); }
-INT32 CurrentSquad( void ) { NOT_PORTED( "CurrentSquad", "Tactical/Squads.c" ); return( 0 ); }
-void InitSquads( void ) { NOT_PORTED( "InitSquads", "Tactical/Squads.c" ); }
-BOOLEAN RemoveCharacterFromSquads( SOLDIERTYPE *pCharacter ) { NOT_PORTED( "RemoveCharacterFromSquads", "Tactical/Squads.c" ); return( 0 ); }
-BOOLEAN ResetDeadSquadMemberList( INT32 iSquadValue ) { NOT_PORTED( "ResetDeadSquadMemberList", "Tactical/Squads.c" ); return( 0 ); }
-INT32 iCurrentTacticalSquad = FIRST_SQUAD;
-BOOLEAN SetCurrentSquad( INT32 iCurrentSquad, BOOLEAN fForce ) { NOT_PORTED( "SetCurrentSquad", "Tactical/Squads.c" ); return( 0 ); }
 SOLDIERTYPE *Squad[ NUMBER_OF_SQUADS ][ NUMBER_OF_SOLDIERS_PER_SQUAD ];
-INT8 AddCharacterToUniqueSquad( SOLDIERTYPE *pCharacter ) { NOT_PORTED( "AddCharacterToUniqueSquad", "Tactical/Squads.c" ); return( 0 ); }
-INT8 NumberOfPlayerControllableMercsInSquad( INT8 bSquadValue ) { NOT_PORTED( "NumberOfPlayerControllableMercsInSquad", "Tactical/Squads.c" ); return( 0 ); }
-void SetDefaultSquadOnSectorEntry( BOOLEAN fForce ) { NOT_PORTED( "SetDefaultSquadOnSectorEntry", "Tactical/Squads.c" ); }
-BOOLEAN DoesVehicleExistInSquad( INT8 bSquadValue ) { NOT_PORTED( "DoesVehicleExistInSquad", "Tactical/Squads.c" ); return( 0 ); }
-INT32 GetLastSquadActive( void ) { NOT_PORTED( "GetLastSquadActive", "Tactical/Squads.c" ); return( 0 ); }
-BOOLEAN IsThisSquadOnTheMove( INT8 bSquadValue ) { NOT_PORTED( "IsThisSquadOnTheMove", "Tactical/Squads.c" ); return( 0 ); }
-INT8 NumberOfPeopleInSquad( INT8 bSquadValue ) { NOT_PORTED( "NumberOfPeopleInSquad", "Tactical/Squads.c" ); return( 0 ); }
-void RebuildCurrentSquad( void ) { NOT_PORTED( "RebuildCurrentSquad", "Tactical/Squads.c" ); }
-BOOLEAN SectorSquadIsIn(INT8 bSquadValue, INT16 *sMapX, INT16 *sMapY, INT16 *sMapZ ) { NOT_PORTED( "SectorSquadIsIn", "Tactical/Squads.c" ); return( 0 ); }
 
 // ---------------------------------------------------------------------------
 // Tactical/Structure Wrap.c
@@ -1724,6 +1695,7 @@ BOOLEAN IsCuttableWireFenceAtGridNo( INT16 sGridNo ) { NOT_PORTED( "IsCuttableWi
 BOOLEAN IsJumpableFencePresentAtGridno( INT16 sGridNo ) { NOT_PORTED( "IsJumpableFencePresentAtGridno", "Tactical/Structure Wrap.c" ); return( 0 ); }
 BOOLEAN IsRefuelableStructAtGridNo( INT16 sGridNo, UINT8 *pubID ) { NOT_PORTED( "IsRefuelableStructAtGridNo", "Tactical/Structure Wrap.c" ); return( 0 ); }
 BOOLEAN IsRepairableStructAtGridNo( INT16 sGridNo, UINT8 *pubID ) { NOT_PORTED( "IsRepairableStructAtGridNo", "Tactical/Structure Wrap.c" ); return( 0 ); }
+BOOLEAN SetOpenableStructureToClosed( INT16 sGridNo, UINT8 ubLevel ) { NOT_PORTED( "SetOpenableStructureToClosed", "Tactical/Structure Wrap.c" ); return( 0 ); }
 
 // ---------------------------------------------------------------------------
 // Tactical/Tactical Turns.c
@@ -1778,6 +1750,11 @@ void UpdateAllVehiclePassengersGridNo( SOLDIERTYPE *pSoldier ) { NOT_PORTED( "Up
 BOOLEAN VehicleIdIsValid( INT32 iId ) { NOT_PORTED( "VehicleIdIsValid", "Tactical/Vehicles.c" ); return( 0 ); }
 void VehicleTakeDamage( UINT8 ubID, UINT8 ubReason, INT16 sDamage, INT16 sGridNo, UINT8 ubAttackerID ) { NOT_PORTED( "VehicleTakeDamage", "Tactical/Vehicles.c" ); }
 UINT8 ubNumberOfVehicles = 0;
+SOLDIERTYPE * GetSoldierStructureForVehicle( INT32 iId ) { NOT_PORTED( "GetSoldierStructureForVehicle", "Tactical/Vehicles.c" ); return( NULL ); }
+INT32 GivenMvtGroupIdFindVehicleId( UINT8 ubGroupId ) { NOT_PORTED( "GivenMvtGroupIdFindVehicleId", "Tactical/Vehicles.c" ); return( -1 ); } // no vehicle has this group
+void SetVehicleSectorValues( INT32 iVehId, UINT8 ubSectorX, UINT8 ubSectorY ) { NOT_PORTED( "SetVehicleSectorValues", "Tactical/Vehicles.c" ); }
+void UpdatePositionOfMercsInVehicle( INT32 iId ) { NOT_PORTED( "UpdatePositionOfMercsInVehicle", "Tactical/Vehicles.c" ); }
+INT8 gubVehicleMovementGroups[ MAX_VEHICLES ];
 
 // ---------------------------------------------------------------------------
 // Tactical/World Items.c
@@ -2586,6 +2563,7 @@ BOOLEAN LoadRevealedStatusArrayFromRevealedTempFile() { NOT_PORTED( "LoadReveale
 void SaveBloodSmellAndRevealedStatesFromMapToTempFile() { NOT_PORTED( "SaveBloodSmellAndRevealedStatesFromMapToTempFile", "TileEngine/SaveLoadMap.c" ); }
 BOOLEAN SaveRevealedStatusArrayToRevealedTempFile( INT16 sSectorX, INT16 sSectorY, INT8 bSectorZ ) { NOT_PORTED( "SaveRevealedStatusArrayToRevealedTempFile", "TileEngine/SaveLoadMap.c" ); return( 0 ); }
 BOOLEAN RemoveGraphicFromTempFile( UINT32 uiMapIndex, UINT16 usIndex, INT16 sSectorX, INT16 sSectorY, UINT8 ubSectorZ ) { NOT_PORTED( "RemoveGraphicFromTempFile", "TileEngine/SaveLoadMap.c" ); return( 0 ); }
+BOOLEAN ChangeStatusOfOpenableStructInUnloadedSector( UINT16 usSectorX, UINT16 usSectorY, INT8 bSectorZ, UINT16 usGridNo, BOOLEAN fChangeToOpen ) { NOT_PORTED( "ChangeStatusOfOpenableStructInUnloadedSector", "TileEngine/SaveLoadMap.c" ); return( 0 ); }
 
 // ---------------------------------------------------------------------------
 // TileEngine/Shade Table Util.c
@@ -3398,3 +3376,29 @@ MODAL_HOOK		gModalDoneCallback;
 BOOLEAN		gfTacticalDoHeliRun = FALSE;
 void FadeOutGameScreen( ) { NOT_PORTED( "FadeOutGameScreen", "gamescreen.c" ); }
 void LeaveTacticalScreen( UINT32 uiNewScreen ) { NOT_PORTED( "LeaveTacticalScreen", "gamescreen.c" ); }
+
+// ---------------------------------------------------------------------------
+// Test hook for ja2_autotest.c ("landed"): what gamescreen.c does when the
+// player first enters the tactical screen after the helicopter drop. Until
+// Phase 4 the laptop is never left, so DidGameJustStart() would stay TRUE for
+// the whole game, and every later hire would get the first-day arrival time
+// (day 1, 07:00) instead of the next day.
+
+void JA2PPCTestLanded( void )
+{
+	gTacticalStatus.fDidGameJustStart = FALSE;
+}
+
+// After the autotest's "warp": the time passed as in the map screen's time
+// compression, where the mercs' quotes (arrival, contract) are spoken. The
+// laptop only runs the dialogue queue on the AIM and M.E.R.C. pages, so a
+// quote started during the warp would freeze half drawn over the laptop.
+// Entering the laptop from the map screen stops any speech (laptop.c,
+// EnterLaptop); do that and drop what is still queued.
+
+void JA2PPCTestAfterWarp( void )
+{
+	EmptyDialogueQueue( );
+	StopAnyCurrentlyTalkingSpeech( );
+	HandleDialogue( );
+}

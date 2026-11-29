@@ -11,3 +11,4 @@ quick phase2-menus  phase2-menus.txt   300
 quick phase3-laptop phase3-laptop.txt  500
 quick phase3-hire   phase3-hire.txt    500
 full  phase3-sites  phase3-sites.txt   1500
+quick phase3-time   phase3-time.txt    700

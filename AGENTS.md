@@ -102,7 +102,9 @@ edited.
   Weapons, ArmsDealerInvInit, Arms Dealer Init, Faces, Dialogue Control,
   Interface, Interface Items, Overhead, Tactical Save, and for hiring
   Soldier Create, Soldier Add, Soldier Control, Animation Data/Control/
-  Cache, `Strategic/` Assignments and Merc Contract; `Utils/message.c`,
+  Cache, `Strategic/` Assignments and Merc Contract; for time passing and
+  arrivals (m3.5) `Strategic/` Strategic Merc Handler, Strategic Event
+  Handler, Strategic Movement and `Tactical/Squads.c`; `Utils/message.c`,
   `Event Pump.c`; `TileEngine/environment.c`; `HelpScreen.c`.
 - `InitTacticalEngine` (Overhead.c) runs only the ported steps under
   JA2_PPC: dirty rects, `InitializeTacticalInterface` (interface graphics;
@@ -115,6 +117,11 @@ edited.
   games. AIM bios are wide text, swapped at the load in `AimMembers.c`.
   Also swapped: `ja2pal.dat` counts (Soldier Control.c), `ja2bin.dat`
   (Animation Control.c), `ANIMPROF.DAT` tile flags (Animation Data.c).
+- Time passes only on the map and tactical screens (`UpdateClock`), as on
+  Windows; tests use the autotest `warp` as the map screen's time
+  compression (it stops quotes started meanwhile, as entering the laptop
+  does) and `landed` for the end of the game start (first tactical entry,
+  `fDidGameJustStart`), until Phases 4/5 provide both.
 - Tests that depend on the game's random rolls reseed `rand()` with the
   autotest/host-script command `seed N` at a fixed point (e.g. right
   before the intro is skipped, ahead of `InitNewGame`).

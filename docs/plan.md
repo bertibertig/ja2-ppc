@@ -104,7 +104,7 @@ since findings and code comments refer to them.
 | 0 | Toolchain (Retro68 GCC 16.1), SDL fork patches, autotest, profiler, emulators, Windows reference | A build runs scripted on the PowerBook, profile CSV and screenshots come back; winref reaches the German main menu | done (m0) |
 | 1 | SGP core (files, SLF, containers, random, timer, debug) and video (STCI/PCX/TGA, video objects/surfaces, software DirectDraw, 2D blitters); Smacker intro | SGP self-test and intro movies at ≥14 fps on the PowerBook | done (m1.1, m1.2) |
 | 2 | Original game loop and screens: splash, main menu, credits, options, game options, message boxes, fades, intro movies; platform layer for input, timers, sound, movies | `phase2-menus.txt` passes on the PowerBook; every menu screen matches winref except explained differences | done (m2.1) |
-| 3 | Laptop: the 57 `Laptop/*.c` files plus what they need from strategic (profiles, clock, events); platform update from the newer ports (m3.4) | All sites, e-mails, IMP, hiring and time passing in the laptop on the PowerBook match winref; a hired merc arrives (event fires) | in progress (m3.1–m3.4; next m3.5) |
+| 3 | Laptop: the 57 `Laptop/*.c` files plus what they need from strategic (profiles, clock, events); platform update from the newer ports (m3.4) | All sites, e-mails, IMP, hiring and time passing in the laptop on the PowerBook match winref; a hired merc arrives (event fires) | in progress (m3.1–m3.5; next m3.6) |
 | 4 | Tactical: TileEngine (world/map loading, tilesets, render world, lighting), Tactical (soldiers, animations, items, interface), TacticalAI; Z-buffer and remaining blitters; ambience and battle sounds | Omerta (A9), the start sector, loads and shows identical to winref on the PowerBook; mercs walk and shoot; one turn-based fight against the AI | open |
 | 5 | Strategic: map screen, game clock, events, towns, militia, auto-resolve, quests, meanwhile scenes | From the laptop to the map screen, travel, a town taken, Queen meanwhile scene; scripted on the PowerBook | open |
 | 6 | Save games (all structs swapped; files compatible with Windows saves), load screen | A Windows save loads on the Mac and vice versa; laptop `.dat` files and `IMP.dat` swapped | open |
@@ -130,7 +130,7 @@ no game data) is made only when the owner asks for it.
 |---|---|---|
 | m0, m1.1, m1.2, m2.1, m3.1–m3.3, m7.1 | see docs/milestones/README.md | done |
 | m3.4 | Platform update from the newer ports: yield control, HoldMemory, read-only opens, file probe cache, pooled allocator, one-copy present, test tools, macdbg debug channel and QEMU agent VM; startup and laptop measured before/after | done 2026-11-29 (docs/milestones/m3.4) |
-| m3.5 | Time passing in the laptop (hourly/daily events), the merc's arrival, MERC hiring, insurance contract | open |
+| m3.5 | Time passing in the laptop (hourly/daily events), the merc's arrival, MERC hiring, insurance contract | done 2026-11-29 (docs/milestones/m3.5) |
 | m3.6 | Phase 3 exit: all sites and IMP against winref on the PowerBook | open |
 | m4.1 | First tactical map loads (world, tilesets, render world) | open |
 | m4.2 | Mercs in the sector: soldiers, animations, interface panels | open |

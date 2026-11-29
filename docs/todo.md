@@ -10,9 +10,10 @@ phase or milestone in brackets. Finished work is kept by phase under
 
 ## Start here (2026-11-29)
 
-Next milestone: **m3.5**, time passing in the laptop and the hired
-merc's arrival. m3.4 (the platform update and the tools from RA2/Siedler 4
-PPC and macdbg) is done (docs/milestones/m3.4). Test paths now: host
+Next milestone: **m3.6**, the Phase 3 exit: all sites and IMP against
+winref on the PowerBook. m3.5 (time passing, arrivals, M.E.R.C. hiring,
+insurance; `tests/autotest/phase3-time.txt`) is done (docs/milestones/m3.5),
+m3.4 (platform update) before it. Test paths now: host
 `tools/regress.sh`, QEMU agent VM (`tools/os9-emu.sh agent-start`,
 `tools/machw.py --target qemu-os9`), PowerBook (`tools/machw.py`), macdbg
 debug channel (`dbg_cmd`, `wait_checkpoint`), Windows original
@@ -37,19 +38,24 @@ Open leftovers:
       startup and the menus (25.9 → 18.7 MB free of 29.4 MB): loading plus
       pool chunks that are never returned. Watch it over a long laptop
       session; check the `SIZE` partition again with Phase 4 maps.
-- [ ] Try `display_mode=switch` (full screen 640x480) on the PowerBook;
-      decide the default in Phase 8.
+- [x] `display_mode=switch` on the PowerBook (2026-11-29): 640x480 full
+      screen without menu bar, colours right, mode restored on quit
+      (`phase3-time.txt` ran in it). Default still decided in Phase 8.
 - [ ] Profile build (`JA2_PROFILE`) with the m3.4 changes: menu idle and
       laptop zones, the `yield` zone's share.
 
 ### Phase 3: laptop
 
-- [ ] After a hire: arrival (`EVENT_DELAYED_HIRING_OF_MERC`), the
-      leaving-the-laptop path into the map screen (Phase 5 stand-in),
-      MERC hiring after Speck's e-mail, insurance contract [m3.5].
-- [ ] Time passing in the laptop: hourly/daily events (`Hourly Update.c`,
-      `Strategic Event Handler.c` stand-in), Speck's e-mail on day 2-3
-      [m3.5].
+- [ ] Leaving the laptop into the map screen (Phase 5): until then time
+      only passes through the autotest `warp`, and the game start ends
+      through `landed` (docs/findings.md "Time passing and arrivals").
+- [ ] Port what the daily updates still miss: `Tactical/Campaign.c`
+      (`HandleUnhiredMercImprovement`/`Deaths`), `Tactical/Morale.c`
+      (`DailyMoraleUpdate`, `HandleMoraleEvent`), `Strategic Pathing.c`;
+      the map screen's arrival list with Phase 5 [m3.6/Phase 5].
+- [ ] A 1-day contract running out while in the laptop (the merc asks for
+      a renewal through the dialogue queue): check once the map screen
+      runs the quotes [Phase 5].
 - [ ] **IMP part of `phase3-sites.txt` on the PowerBook** matches only
       36 % (title area differs from impform on): look at `.hw-out/sites`
       shots; probably the script drifts (timing), not the game. With the
@@ -172,6 +178,15 @@ Open leftovers:
       links, Bobby Ray, funeral, florist gallery/order, insurance pages
       99.4-100 %; BSE/IMP test 16 screens 100 % on the host; MERC, Speck and
       BSE-results e-mails via `warp`. IMP.dat now little-endian.
+
+### m3.5 time passing and arrivals (2026-11-29)
+
+- [x] Strategic Merc Handler, Strategic Event Handler, Strategic Movement,
+      Squads ported; a hired merc arrives in squad 1 in Omerta.
+- [x] Insurance contract, Speck's e-mail, M.E.R.C. account and hire
+      (Haywire, arrives the same evening); `phase3-time.txt` passes on the
+      host and on the PowerBook (full screen).
+- [x] Autotest `landed`; `warp` stops quotes started meanwhile.
 
 ### Phase 7 (m7.1)
 

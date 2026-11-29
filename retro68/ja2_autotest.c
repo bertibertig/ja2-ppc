@@ -14,6 +14,9 @@
 void SGPSrand(unsigned int seed);
 /* Strategic/Game Clock.c; 1 = WARPTIME_PROCESS_EVENTS_NORMALLY. */
 void WarpGameTime(unsigned int seconds, unsigned char warpCode);
+/* ja2_ppc_unported.c: the first tactical entry's end of the game start. */
+void JA2PPCTestLanded(void);
+void JA2PPCTestAfterWarp(void);
 
 /*
  * Script format, one command per line, '#' starts a comment:
@@ -45,7 +48,13 @@ void WarpGameTime(unsigned int seconds, unsigned char warpCode);
  *                        mercs start on assignment) repeat every run
  *   warp <minutes>       advance the game clock in 15-minute steps with
  *                        the original WarpGameTime, processing the events
- *                        due (time only passes on the unported map screen)
+ *                        due (time only passes on the unported map screen);
+ *                        quotes started meanwhile are stopped, as entering
+ *                        the laptop from the map screen does
+ *   landed               end the game start as the first entry into the
+ *                        tactical screen does (DidGameJustStart() FALSE),
+ *                        so later hires arrive the next day (Phase 4 does
+ *                        this for real)
  *   timeout <s>          watchdog, quits with result=timeout (default 600)
  *   quit                 end the test and quit the game
  *
@@ -516,7 +525,13 @@ static Boolean RunCommand(char *line)
         unsigned long minutes = strtoul(argument, NULL, 10), done;
         for (done = 0; done < minutes; done += 15)
             WarpGameTime((unsigned int)((minutes - done < 15 ? minutes - done : 15) * 60), 1);
+        JA2PPCTestAfterWarp();
         AutotestLog("warp %lu minutes", minutes);
+        return 0;
+    }
+    if (strcmp(command, "landed") == 0) {
+        JA2PPCTestLanded();
+        AutotestLog("landed");
         return 0;
     }
     if (strcmp(command, "seed") == 0) {

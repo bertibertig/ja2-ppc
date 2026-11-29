@@ -36,6 +36,8 @@
 
 void SGPSrand(unsigned int seed);
 void WarpGameTime(unsigned int seconds, unsigned char warpCode);
+void JA2PPCTestLanded(void);
+void JA2PPCTestAfterWarp(void);
 
 extern unsigned char gfProgramIsRunning;
 extern unsigned int guiCurrentScreen;
@@ -357,7 +359,13 @@ static int AtCommand(char *line)
         unsigned long minutes = strtoul(argument, NULL, 10), done;
         for (done = 0; done < minutes; done += 15)
             WarpGameTime((unsigned int)((minutes - done < 15 ? minutes - done : 15) * 60), 1);
+        JA2PPCTestAfterWarp();
         AtLog("warp %lu minutes", minutes);
+        return 0;
+    }
+    if (!strcmp(command, "landed")) {
+        JA2PPCTestLanded();
+        AtLog("landed");
         return 0;
     }
     if (!strcmp(command, "timeout")) {
@@ -450,6 +458,9 @@ static void RunScript(void)
                 unsigned long minutes = strtoul(a, NULL, 10), done;
                 for (done = 0; done < minutes; done += 15)
                     WarpGameTime((unsigned int)((minutes - done < 15 ? minutes - done : 15) * 60), 1);
+                JA2PPCTestAfterWarp();
+            } else if (!strcmp(command, "landed")) {
+                JA2PPCTestLanded();
             } else if (!strcmp(command, "seed")) {
                 SGPSrand((unsigned int)strtoul(a, NULL, 10));
             } else if (!strcmp(command, "key")) {

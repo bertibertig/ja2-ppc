@@ -186,6 +186,10 @@ set(JA2_GAME_SOURCES
     "Strategic/Strategic Turns.c"
     Strategic/Assignments.c
     "Strategic/Merc Contract.c"
+    "Strategic/Strategic Merc Handler.c"
+    "Strategic/Strategic Event Handler.c"
+    Tactical/Squads.c
+    "Strategic/Strategic Movement.c"
     "Tactical/Soldier Profile.c"
     "Tactical/Merc Hiring.c"
     Tactical/Items.c
