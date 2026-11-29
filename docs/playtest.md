@@ -90,7 +90,7 @@ Stand 2026-11-29, Details in `docs/todo.md`:
 ## 6. Playtest-Prüfliste
 
 Was beim nächsten Anspielen geprüft werden soll. Pro Änderung ein Punkt
-(prüfbar, mit Commit oder „noch nicht committet“). Abhaken, wenn es auf
+(prüfbar, mit Commit oder „bc7d121“). Abhaken, wenn es auf
 dem PowerBook (oder in der VM) wie erwartet war; sonst Issue. Rückwirkend
 aus Git-Verlauf und Milestones angelegt am 2026-11-29; die automatischen
 Läufe vom 2026-10-28/29 ersetzen das Anspielen von Hand nicht.
@@ -120,7 +120,7 @@ Läufe vom 2026-10-28/29 ersetzen das Anspielen von Hand nicht.
       Blumen (Galerie, Bestellung), Versicherung, MERC; IMP-Fragebogen bis
       zum Ende; Tage später Specks und die BSE-Mail.
 
-### Plattform (m3.4, noch nicht committet)
+### Plattform (m3.4, bc7d121)
 
 - [ ] Start bis Hauptmenü in etwa 7 s; während des Ladens reagiert der
       Finder (Fenster lässt sich bewegen), kein Hänger mit virtuellem
@@ -133,7 +133,7 @@ Läufe vom 2026-10-28/29 ersetzen das Anspielen von Hand nicht.
       ohne Menüleiste, nach dem Beenden wieder die alte Auflösung.
 - [ ] Während das Spiel läuft, antwortet macdbg (z. B. `screenshot`).
 
-### Test-Werkzeuge (m3.4, noch nicht committet)
+### Test-Werkzeuge (m3.4, bc7d121)
 
 - [ ] `tools/os9-emu.sh agent-start`, dann `tools/machw.py --target
       qemu-os9 autotest tests/autotest/phase2-menus.txt`: `result=pass`.
@@ -143,7 +143,7 @@ Läufe vom 2026-10-28/29 ersetzen das Anspielen von Hand nicht.
 
 ### Playtest-Werkzeuge
 
-- [ ] `tools/playtest.sh` (noch nicht committet): baut, startet die VM,
+- [ ] `tools/playtest.sh` (bc7d121): baut, startet die VM,
       `shot` legt ein Bild in die Session, nach dem Beenden liegen Log,
       `JA2INPUT.txt` und `Ja2.set` in `.playtest/<session>/`; `report`
       fragt vor dem Anlegen des Issues; `replay` spielt die Aufnahme auf
