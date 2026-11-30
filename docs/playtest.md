@@ -132,7 +132,7 @@ Läufe vom 2026-10-28/29 ersetzen das Anspielen von Hand nicht.
       Porträt, Stimme, $3.000 bezahlen; der neue Söldner steht im
       Personal. Fähigkeiten sind Zufall (auch unter Windows).
 
-### Taktik (Phase 4: 8b4e5f4, Rest noch nicht committet)
+### Taktik (Phase 4: 8b4e5f4, 4de4518)
 
 Automatisch geprüft nur auf QEMU und dem Linux-Host (`phase4-omerta`,
 `phase4-landing`, `phase4-combat`); das PowerBook war aus. Von Hand und
