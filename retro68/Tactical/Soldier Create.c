@@ -43,6 +43,9 @@
 	#include "Auto Resolve.h"
 	#include "Morale.h"
 #endif
+#ifdef JA2_PPC
+#include "sgp_endian.h"
+#endif
 
 
 // THESE 3 DIFFICULTY FACTORS MUST ALWAYS ADD UP TO 100% EXACTLY!!!
@@ -122,6 +125,43 @@ void RandomizeNewSoldierStats( SOLDIERCREATE_STRUCT *pCreateStruct )
 	pCreateStruct->bMorale								= 50;
 	pCreateStruct->bAIMorale							= MORALE_FEARLESS;
 }
+
+#ifdef JA2_PPC
+typedef char BasicSoldierCreateSizeCheck[ sizeof( BASIC_SOLDIERCREATE_STRUCT ) == 52 ? 1 : -1 ];
+typedef char SoldierCreateSizeCheck[ sizeof( SOLDIERCREATE_STRUCT ) == 1040 ? 1 : -1 ];
+
+// JA2 PPC: soldier placements as stored in maps and save games
+// (little-endian).
+void SwapBasicSoldierCreateLE( BASIC_SOLDIERCREATE_STRUCT * pBasic )
+{
+	INT32 cnt;
+
+	SGP_SWAP_LE16( pBasic->usStartingGridNo );
+	for( cnt = 0; cnt < MAXPATROLGRIDS; cnt++ )
+	{
+		SGP_SWAP_LE16( pBasic->sPatrolGrid[ cnt ] );
+	}
+}
+
+void SwapSoldierCreateLE( SOLDIERCREATE_STRUCT * pCreate )
+{
+	INT32 cnt;
+
+	SGP_SWAP_LE16( pCreate->sSectorX );
+	SGP_SWAP_LE16( pCreate->sSectorY );
+	SGP_SWAP_LE16( pCreate->sInsertionGridNo );
+	for( cnt = 0; cnt < NUM_INV_SLOTS; cnt++ )
+	{
+		SwapObjectTypeLE( &pCreate->Inv[ cnt ] );
+	}
+	for( cnt = 0; cnt < MAXPATROLGRIDS; cnt++ )
+	{
+		SGP_SWAP_LE16( pCreate->sPatrolGrid[ cnt ] );
+	}
+	SGPSwapLE16Array( pCreate->name, 10 );
+	SGP_SWAP_LE32( pCreate->pExistingSoldier );
+}
+#endif
 
 SOLDIERTYPE* TacticalCreateSoldier( SOLDIERCREATE_STRUCT *pCreateStruct, UINT8 *pubID )
 {

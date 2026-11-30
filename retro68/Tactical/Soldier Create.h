@@ -145,6 +145,10 @@ void RandomizeNewSoldierStats( SOLDIERCREATE_STRUCT *pCreateStruct );
 //Kris:
 //Modified return type from BOOLEAN to SOLDIERTYPE*
 SOLDIERTYPE* TacticalCreateSoldier( SOLDIERCREATE_STRUCT *pCreateStruct, UINT8 *pubID );
+#ifdef JA2_PPC
+void SwapBasicSoldierCreateLE( BASIC_SOLDIERCREATE_STRUCT * pBasic );
+void SwapSoldierCreateLE( SOLDIERCREATE_STRUCT * pCreate );
+#endif
 
 //Randomly generated enemies used by strategic AI.
 SOLDIERTYPE* TacticalCreateAdministrator();

@@ -68,7 +68,7 @@ for f in "${SGP[@]}"; do compile "$S/$f" "$OUT/obj/sgp_$(echo "$f" | tr ' /' '__
 for f in "${GAME[@]}"; do compile "$P/$f" "$OUT/obj/game_$(echo "$f" | tr ' /' '__').o" -DPRECOMPILEDHEADERS; done
 compile "$P/Smacker/smacker.c" "$OUT/obj/smacker.o"
 compile "$ROOT/tools/host/sgp_host.c" "$OUT/obj/sgp_host.o"
-gcc -m32 -g "${SAN[@]}" -o "$OUT/ja2host" "${OBJS[@]}" -lm
+gcc -m32 -g "${SAN[@]}" -o "$OUT/ja2host" "${OBJS[@]}" -lm -lpthread
 [ "$BUILD_ONLY" = 1 ] && exit 0
 
 if [ "$GDB" = 1 ]; then

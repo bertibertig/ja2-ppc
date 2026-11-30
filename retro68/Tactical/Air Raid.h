@@ -48,7 +48,12 @@ void HandleAirRaid( );
 BOOLEAN BeginAirRaid( );
 BOOLEAN InAirRaid( );
 
+#ifdef JA2_PPC
+// JA2 PPC: full prototype (UINT8 parameter; an empty list conflicts with it).
+BOOLEAN HandleAirRaidEndTurn( UINT8 ubTeam );
+#else
 BOOLEAN HandleAirRaidEndTurn( );
+#endif
 
 
 //Save the air raid info to the saved game

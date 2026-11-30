@@ -1,0 +1,57 @@
+# Phase 4 (m4.1): from the laptop to the first tactical map. Hire Gus
+# Tarballs through AIM for one day with his gear (as phase3-hire.txt), leave
+# the laptop for the map screen, start the time compression: with the team
+# hired, the original loads Omerta (A9) and flies the mercs in by
+# helicopter (HandleTimeCompressWithTeamJackedInAndGearedToGo).
+timeout 600
+wait 20000
+expect main
+click 318 286
+wait 3000
+expect difficulty
+click 200 437
+wait 2000
+expect msgbox
+click 278 314
+wait 8000
+expect intro
+seed 1
+key Escape
+waitfor laptop 30000
+wait 3000
+click 549 100
+wait 3000
+click 325 234
+wait 3000
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 278 275
+wait 5000
+click 228 258
+wait 6000
+click 160 160
+wait 6000
+click 380 409
+wait 9000
+click 283 193
+wait 3000
+click 245 161
+wait 2000
+click 307 244
+wait 8000
+shot omerta_hired
+key Escape
+wait 8000
+shot omerta_map
+key Escape
+wait 3000
+shot omerta_map2
+key Space
+waitfor game 60000
+wait 15000
+shot omerta_heli
+wait 20000
+shot omerta_landed
+quit

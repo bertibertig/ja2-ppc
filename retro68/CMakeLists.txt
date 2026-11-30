@@ -214,6 +214,132 @@ set(JA2_GAME_SOURCES
     "TileEngine/Render Dirty.c"
     TileEngine/sysutil.c
     TileEngine/environment.c
+    "TileEngine/Ambient Control.c"
+    TileEngine/Buildings.c
+    "TileEngine/Exit Grids.c"
+    "TileEngine/Explosion Control.c"
+    "TileEngine/Fog Of War.c"
+    "TileEngine/Interactive Tiles.c"
+    "TileEngine/Isometric Utils.c"
+    TileEngine/LightEffects.c
+    TileEngine/lighting.c
+    "TileEngine/Map Edgepoints.c"
+    "TileEngine/overhead map.c"
+    TileEngine/physics.c
+    "TileEngine/phys math.c"
+    TileEngine/pits.c
+    "TileEngine/Radar Screen.c"
+    "TileEngine/Render Fun.c"
+    TileEngine/renderworld.c
+    "TileEngine/Render Z.c"
+    TileEngine/SaveLoadMap.c
+    "TileEngine/Shade Table Util.c"
+    "TileEngine/Simple Render Utils.c"
+    TileEngine/Smell.c
+    TileEngine/SmokeEffects.c
+    TileEngine/structure.c
+    "TileEngine/Tactical Placement GUI.c"
+    "TileEngine/Tile Animation.c"
+    "TileEngine/Tile Cache.c"
+    TileEngine/TileDat.c
+    TileEngine/tiledef.c
+    "TileEngine/Tile Surface.c"
+    TileEngine/WorldDat.c
+    TileEngine/worlddef.c
+    TileEngine/worldman.c
+    "Tactical/Air Raid.c"
+    "Tactical/Auto Bandage.c"
+    Tactical/Boxing.c
+    Tactical/bullets.c
+    Tactical/Campaign.c
+    "Tactical/Civ Quotes.c"
+    Tactical/DisplayCover.c
+    "Tactical/End Game.c"
+    "Tactical/Enemy Soldier Save.c"
+    Tactical/fov.c
+    "Tactical/Handle Doors.c"
+    "Tactical/Handle Items.c"
+    "Tactical/Handle UI.c"
+    "Tactical/Handle UI Plan.c"
+    "Tactical/Interface Control.c"
+    "Tactical/Interface Cursors.c"
+    "Tactical/Interface Dialogue.c"
+    "Tactical/Interface Panels.c"
+    "Tactical/Interface Utils.c"
+    "Tactical/Inventory Choosing.c"
+    Tactical/Keys.c
+    Tactical/LOS.c
+    "Tactical/Map Information.c"
+    "Tactical/Merc Entering.c"
+    "Tactical/Militia Control.c"
+    Tactical/Morale.c
+    Tactical/opplist.c
+    Tactical/PATHAI.C
+    Tactical/Points.c
+    Tactical/QARRAY.C
+    "Tactical/Real Time Input.c"
+    "Tactical/Rotting Corpses.c"
+    "Tactical/ShopKeeper Interface.c"
+    "Tactical/Soldier Ani.c"
+    "Tactical/Soldier Find.c"
+    "Tactical/Soldier Init List.c"
+    "Tactical/Soldier Tile.c"
+    "Tactical/Spread Burst.c"
+    "Tactical/Strategic Exit GUI.c"
+    "Tactical/Structure Wrap.c"
+    "Tactical/Tactical Turns.c"
+    Tactical/TeamTurns.c
+    "Tactical/Turn Based Input.c"
+    "Tactical/UI Cursors.c"
+    Tactical/Vehicles.c
+    "Tactical/World Items.c"
+    TacticalAI/AIList.c
+    TacticalAI/AIMain.c
+    TacticalAI/AIUtils.c
+    TacticalAI/Attacks.c
+    TacticalAI/CreatureDecideAction.c
+    TacticalAI/DecideAction.c
+    TacticalAI/FindLocations.c
+    TacticalAI/Knowledge.c
+    TacticalAI/Medical.c
+    TacticalAI/Movement.c
+    TacticalAI/NPC.c
+    TacticalAI/PanicButtons.c
+    TacticalAI/QuestDebug.c
+    TacticalAI/Realtime.c
+    "Strategic/AI Viewer.c"
+    "Strategic/Auto Resolve.c"
+    "Strategic/Creature Spreading.c"
+    Strategic/mapscreen.c
+    "Strategic/Map Screen Helicopter.c"
+    "Strategic/Map Screen Interface Border.c"
+    "Strategic/Map Screen Interface Bottom.c"
+    "Strategic/Map Screen Interface.c"
+    "Strategic/Map Screen Interface Map.c"
+    "Strategic/Map Screen Interface Map Inventory.c"
+    "Strategic/Map Screen Interface TownMine Info.c"
+    Strategic/Meanwhile.c
+    "Strategic/Player Command.c"
+    "Strategic/PreBattle Interface.c"
+    "Strategic/Queen Command.c"
+    "Strategic/Quest Debug System.c"
+    Strategic/QuestText.c
+    Strategic/Scheduling.c
+    "Strategic/Strategic AI.c"
+    "Strategic/Strategic Movement Costs.c"
+    "Strategic/Strategic Pathing.c"
+    "Strategic/Strategic Town Loyalty.c"
+    "Strategic/strategic town reputation.c"
+    "Strategic/Town Militia.c"
+    gamescreen.c
+    "Loading Screen.c"
+    SaveLoadGame.c
+    SaveLoadScreen.c
+    "Utils/Animated ProgressBar.c"
+    "Utils/Event Manager.c"
+    Utils/PopUpBox.c
+    Utils/MapUtility.c
+    "Utils/Debug Control.c"
     # Stand-ins for the original modules not ported yet.
     ja2_ppc_unported.c
 )
@@ -263,9 +389,9 @@ set_source_files_properties(${JA2_GAME_SOURCES} PROPERTIES
     COMPILE_OPTIONS "${JA2_ORIGINAL_OPTIONS}")
 set_source_files_properties(ja2_autotest.c PROPERTIES
     COMPILE_OPTIONS "-iquote;${CMAKE_CURRENT_SOURCE_DIR}")
-# DEBUG.C, PCX.C, SCREENS.C and GAP.C keep their original upper-case names. CMake
+# DEBUG.C, PCX.C, SCREENS.C, GAP.C, PATHAI.C and QARRAY.C keep their original upper-case names. CMake
 # skips ".C" in a C-only project and gcc would treat it as C++, so set both.
-set(JA2_UPPERCASE_C "${JA2_SGP_DIR}/DEBUG.C" "${JA2_SGP_DIR}/PCX.C" SCREENS.C Tactical/GAP.C)
+set(JA2_UPPERCASE_C "${JA2_SGP_DIR}/DEBUG.C" "${JA2_SGP_DIR}/PCX.C" SCREENS.C Tactical/GAP.C Tactical/PATHAI.C Tactical/QARRAY.C)
 set_source_files_properties(${JA2_UPPERCASE_C} PROPERTIES LANGUAGE C)
 set_property(SOURCE ${JA2_UPPERCASE_C} APPEND PROPERTY COMPILE_OPTIONS "-x;c")
 

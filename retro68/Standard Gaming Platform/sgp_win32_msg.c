@@ -392,10 +392,36 @@ MMRESULT timeKillEvent(UINT id)
 
 /* POSIX hosts (debugging builds): the timers fire from the message pump,
    once per elapsed millisecond, so the game clock follows real time even
-   when the host program sleeps between frames. */
+   when the host program sleeps between frames. A helper thread also
+   services them every millisecond, as the Windows multimedia timer thread
+   did: the original busy-waits on the game clock without pumping messages
+   (BeginLoadScreen's zoom, strategicmap.c), which would never end. */
+#include <pthread.h>
+#include <unistd.h>
 static DWORD gHostTimerLast;
+static pthread_mutex_t gHostTimerLock = PTHREAD_MUTEX_INITIALIZER;
+static int gHostTimerThreadStarted;
+
+static void ServiceHostTimersLocked(void);
 
 static void ServiceHostTimers(void)
+{
+    pthread_mutex_lock(&gHostTimerLock);
+    ServiceHostTimersLocked();
+    pthread_mutex_unlock(&gHostTimerLock);
+}
+
+static void *HostTimerThread(void *unused)
+{
+    (void)unused;
+    for (;;) {
+        usleep(1000);
+        ServiceHostTimers();
+    }
+    return NULL;
+}
+
+static void ServiceHostTimersLocked(void)
 {
     DWORD now = GetTickCount();
     if (!gHostTimerLast)
@@ -420,6 +446,12 @@ MMRESULT timeSetEvent(UINT delay, UINT resolution, LPTIMECALLBACK proc, DWORD us
 {
     int index;
     (void)resolution;
+    if (!gHostTimerThreadStarted) {
+        pthread_t thread;
+        gHostTimerThreadStarted = 1;
+        pthread_create(&thread, NULL, HostTimerThread, NULL);
+    }
+    pthread_mutex_lock(&gHostTimerLock);
     for (index = 0; index < SGP_TIMERS; ++index) {
         SGPTimer *timer = &gTimers[index];
         if (timer->active)
@@ -430,8 +462,10 @@ MMRESULT timeSetEvent(UINT delay, UINT resolution, LPTIMECALLBACK proc, DWORD us
         timer->flags = flags;
         timer->remaining = (long)timer->delay;
         timer->active = 1;
+        pthread_mutex_unlock(&gHostTimerLock);
         return (MMRESULT)(index + 1);
     }
+    pthread_mutex_unlock(&gHostTimerLock);
     return 0;
 }
 

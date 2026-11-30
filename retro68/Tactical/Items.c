@@ -37,6 +37,9 @@
 	#include "ShopKeeper Interface.h"
 	#include "Cursors.h"
 #endif
+#ifdef JA2_PPC
+#include "sgp_endian.h"
+#endif
 
 #define ANY_MAGSIZE 255
 
@@ -4031,6 +4034,37 @@ BOOLEAN CreateMagazine( UINT16 usItem, OBJECTTYPE * pObj )
 	pObj->ubWeight = CalculateObjectWeight( pObj );
 	return( TRUE );
 }
+
+#ifdef JA2_PPC
+typedef char ObjectTypeSizeCheck[ sizeof( OBJECTTYPE ) == 36 ? 1 : -1 ];
+
+// JA2 PPC: an OBJECTTYPE read from a little-endian file (maps, save games).
+// The union's multi-byte field depends on what the object is: an armed bomb
+// keeps usBombItem, a gun usGunAmmoItem, money uiMoneyAmount; everything
+// else holds only bytes there (status per object).
+void SwapObjectTypeLE( OBJECTTYPE * pObj )
+{
+	INT32 cnt;
+
+	SGP_SWAP_LE16( pObj->usItem );
+	for (cnt = 0; cnt < MAX_ATTACHMENTS; cnt++)
+	{
+		SGP_SWAP_LE16( pObj->usAttachItem[ cnt ] );
+	}
+	if (pObj->fFlags & OBJECT_ARMED_BOMB)
+	{
+		SGP_SWAP_LE16( pObj->usBombItem );
+	}
+	else if (pObj->usItem < MAXITEMS && Item[ pObj->usItem ].usItemClass == IC_GUN)
+	{
+		SGP_SWAP_LE16( pObj->usGunAmmoItem );
+	}
+	else if (pObj->usItem < MAXITEMS && Item[ pObj->usItem ].usItemClass == IC_MONEY)
+	{
+		SGP_SWAP_LE32( pObj->uiMoneyAmount );
+	}
+}
+#endif
 
 BOOLEAN CreateItem( UINT16 usItem, INT8 bStatus, OBJECTTYPE * pObj )
 {

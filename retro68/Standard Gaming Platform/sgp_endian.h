@@ -69,4 +69,27 @@ static inline void SGPSwapLE16Array(void *data, UINT32 count)
 #endif
 }
 
+/* Swaps a 4-byte field in memory without converting its value (FLOAT). */
+static inline void SGPSwapLE32Bytes(void *data)
+{
+#if defined(__BIG_ENDIAN__) || (defined(__BYTE_ORDER__) && __BYTE_ORDER__ == __ORDER_BIG_ENDIAN__)
+	UINT8 *bytes = (UINT8 *)data;
+	UINT8 swap;
+
+	swap = bytes[0]; bytes[0] = bytes[3]; bytes[3] = swap;
+	swap = bytes[1]; bytes[1] = bytes[2]; bytes[2] = swap;
+#else
+	(void)data;
+#endif
+}
+
+/* Swaps an array of 32-bit values in place. */
+static inline void SGPSwapLE32Array(void *data, UINT32 count)
+{
+	UINT32 index;
+
+	for (index = 0; index < count; ++index)
+		SGPSwapLE32Bytes((UINT8 *)data + index * 4);
+}
+
 #endif

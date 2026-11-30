@@ -132,6 +132,25 @@ Läufe vom 2026-10-28/29 ersetzen das Anspielen von Hand nicht.
       Porträt, Stimme, $3.000 bezahlen; der neue Söldner steht im
       Personal. Fähigkeiten sind Zufall (auch unter Windows).
 
+### Taktik (Phase 4, noch nicht committet)
+
+- [ ] Nach dem Anheuern den Laptop verlassen: Kartenbildschirm, dann
+      Zeitraffer (Leertaste) startet den Hubschrauberflug nach Omerta (A9);
+      Ladebalken, dann die Karte von Omerta wie unter Windows (m4.1).
+- [ ] Omerta: Boden, Häuser, Bäume, Dächer und Schatten an der richtigen
+      Stelle; beim Scrollen keine Streifen oder falschen Kacheln (Z-Buffer-
+      Blitter, renderworld.c, Byte-Order der Kartendatei).
+- [ ] Söldner hinter Wänden erscheinen als Umriss/Raster (Obscured-
+      Blitter), Schatten und halbdurchsichtige Objekte stimmen,
+      Umriss unter dem Mauszeiger (m4.2).
+- [ ] Söldner laufen (Klick auf den Boden), Türen öffnen, Gegenstände
+      aufheben und ablegen, Licht und Nacht, Umgebungsgeräusche (m4.3).
+- [ ] Erster Kampf gegen die Soldaten in Omerta: rundenbasiert,
+      Aktionspunkte, Schießen mit Treffern und Schusston, die KI bewegt sich
+      und schießt zurück (m4.4).
+- [ ] Übersichtskarte (Radar unten rechts) und die halbe Kartenansicht
+      (Taste Einfg/„overhead map“, `HalfRect`-Blitter).
+
 ### Plattform (m3.4, bc7d121)
 
 - [ ] Start bis Hauptmenü in etwa 7 s; während des Ladens reagiert der

@@ -518,18 +518,6 @@ INT32 MoveSoldierFromAwayToMercSlot( SOLDIERTYPE * pSoldier )
 
 BOOLEAN InitTacticalEngine( )
 {
-#ifdef JA2_PPC
-	// Until the tactical engine is ported (Phase 4), only the steps whose
-	// modules run on the Mac: dirty rects, interface graphics (the laptop
-	// shows item pictures), game video objects, soldier palettes (hiring
-	// creates soldiers) and the soldier/team tables the laptop and
-	// strategic layer use.
-	InitializeBaseDirtyRectQueue( );
-	InitializeTacticalInterface( );
-	InitializeGameVideoObjects( );
-	LoadPaletteData( );
-	return( InitOverhead( ) );
-#endif
 	// Init renderer
 	InitRenderParams( 0 );
 

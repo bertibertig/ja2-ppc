@@ -62,6 +62,12 @@ BOOLEAN ObjectExistsInSoldierProfile( UINT8 ubProfile, UINT16 usItem );
 void SetMoneyInSoldierProfile( UINT8 ubProfile, UINT32 uiMoney );
 
 void CheckEquipmentForDamage( SOLDIERTYPE *pSoldier, INT32 iDamage );
+#ifdef JA2_PPC
+void SwapObjectTypeLE( OBJECTTYPE * pObj );
+// JA2 PPC: Keys.c calls it without a declaration; an implicit int would
+// differ from the INT8 parameter on PPC.
+void DamageObj( OBJECTTYPE * pObj, INT8 bAmount );
+#endif
 BOOLEAN ArmBomb( OBJECTTYPE * pObj, INT8 bSetting );
 
 // NOTE TO ANDREW: 

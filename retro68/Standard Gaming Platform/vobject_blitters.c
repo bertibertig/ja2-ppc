@@ -110,7 +110,7 @@ INT32		ClipX1, ClipY1, ClipX2, ClipY2;
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt16BPPDataTo16BPPBufferTransZClip" );
+	SGP_ETRLE16_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( *z_ <= usZValue ) { *z_ = usZValue; *d_ = px_; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -388,7 +388,7 @@ SixteenBPPObjectInfo *	p16BPPObject;
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt16BPPDataTo16BPPBufferTransparentClip" );
+	SGP_ETRLE16_CLIPPED_Z( SrcPtr, DestPtr, DestPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, *d_ = px_, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -645,7 +645,8 @@ INT32  ClipX1, ClipY1, ClipX2, ClipY2;
 	uiLineFlag=(iTempY&1);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZNBClipTranslucent" );
+	// JA2 PPC: halves source and destination with guiTranslucentMask and adds them.
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( *z_ <= usZValue ) *d_ = (UINT16)( ( ( p16BPPPalette[ px_ ] >> 1 ) & guiTranslucentMask ) + ( ( *d_ >> 1 ) & guiTranslucentMask ) ), (void)0, (void)0 );
 #else
 	__asm {
 
@@ -882,7 +883,7 @@ ETRLEObject *pTrav;
 	uiLineFlag=(iTempY&1);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZTranslucent" );
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( *z_ <= usZValue ) { *z_ = usZValue; *d_ = (UINT16)( ( ( p16BPPPalette[ px_ ] >> 1 ) & guiTranslucentMask ) + ( ( *d_ >> 1 ) & guiTranslucentMask ) ); }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -1042,7 +1043,7 @@ INT32  ClipX1, ClipY1, ClipX2, ClipY2;
 	uiLineFlag=(iTempY&1);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZClipTranslucent" );
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( *z_ <= usZValue ) { *z_ = usZValue; *d_ = (UINT16)( ( ( p16BPPPalette[ px_ ] >> 1 ) & guiTranslucentMask ) + ( ( *d_ >> 1 ) & guiTranslucentMask ) ); }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -1281,7 +1282,9 @@ ETRLEObject *pTrav;
 	uiLineFlag=(iTempY&1);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZNBTranslucent" );
+	// JA2 PPC: the asm halves (palette pointer high word | destination pixel);
+	// both possible guiTranslucentMask values clear bit 15, so only the pixel counts.
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( *z_ <= usZValue ) *d_ = (UINT16)( ( ( p16BPPPalette[ px_ ] >> 1 ) & guiTranslucentMask ) + ( ( *d_ >> 1 ) & guiTranslucentMask ) ), (void)0, (void)0 );
 #else
 	__asm {
 
@@ -1696,7 +1699,17 @@ UINT32 uiLineSkip, usWidth, usHeight;
 		return(FALSE);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "BlitZRect" );
+	{
+		UINT16 *pZ = (UINT16 *)pZPtr;
+		UINT32 uiLines = usHeight, uiCount;
+
+		do
+		{
+			for( uiCount = 0; uiCount < usWidth; uiCount++ )
+				*pZ++ = usZValue;
+			pZ = (UINT16 *)( (UINT8 *)pZ + uiLineSkip );
+		} while( --uiLines );
+	}
 #else
 	__asm {
 		mov		edi, pZPtr
@@ -7387,7 +7400,7 @@ ETRLEObject *pTrav;
 	uiLineFlag=(iTempY&1);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZPixelate" );
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( SGP_PIXELATE_ON( uiLineFlag ) && *z_ <= usZValue ) { *z_ = usZValue; *d_ = p16BPPPalette[ px_ ]; }, (void)0, uiLineFlag ^= 1 );
 #else
 	__asm {
 
@@ -7524,7 +7537,9 @@ ETRLEObject *pTrav;
 	uiLineFlag=(iTempY&1);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZPixelateObscured" );
+	// JA2 PPC: in front (Z below) draws and updates Z; behind draws the pattern,
+	// and on lines with the flag clear the asm falls through into the Z update too.
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( *z_ < usZValue || ( !( uiLineFlag & 1 ) && SGP_PIXELATE_ON( uiLineFlag ) ) ) { *z_ = usZValue; *d_ = p16BPPPalette[ px_ ]; } else if( SGP_PIXELATE_ON( uiLineFlag ) ) *d_ = p16BPPPalette[ px_ ], (void)0, uiLineFlag ^= 1 );
 #else
 	__asm {
 
@@ -7705,7 +7720,8 @@ INT32  ClipX1, ClipY1, ClipX2, ClipY2;
 	uiLineFlag=(iTempY&1);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZClipPixelate" );
+	// JA2 PPC: the line flag starts at iTempY & 1 even when lines are clipped off the top.
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( SGP_PIXELATE_ON( uiLineFlag ) && *z_ <= usZValue ) { *z_ = usZValue; *d_ = p16BPPPalette[ px_ ]; }, (void)0, uiLineFlag ^= 1 );
 #else
 	__asm {
 
@@ -7948,7 +7964,7 @@ ETRLEObject *pTrav;
 	uiLineFlag=(iTempY&1);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZNBPixelate" );
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( SGP_PIXELATE_ON( uiLineFlag ) && *z_ <= usZValue ) *d_ = p16BPPPalette[ px_ ], (void)0, uiLineFlag ^= 1 );
 #else
 	__asm {
 
@@ -8112,7 +8128,8 @@ INT32  ClipX1, ClipY1, ClipX2, ClipY2;
 	uiLineFlag=(iTempY&1);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZNBClipPixelate" );
+	// JA2 PPC: the line flag starts at iTempY & 1 even when lines are clipped off the top.
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( SGP_PIXELATE_ON( uiLineFlag ) && *z_ <= usZValue ) *d_ = p16BPPPalette[ px_ ], (void)0, uiLineFlag ^= 1 );
 #else
 	__asm {
 
@@ -8353,7 +8370,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransZ( UINT16 *pBuffer, UINT32 uiDestPitchBYTES
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZ" );
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( *z_ <= usZValue ) { *z_ = usZValue; *d_ = p16BPPPalette[ px_ ]; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -8476,7 +8493,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransZNB( UINT16 *pBuffer, UINT32 uiDestPitchBYT
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZNB" );
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( *z_ <= usZValue ) *d_ = p16BPPPalette[ px_ ], (void)0, (void)0 );
 #else
 	__asm {
 
@@ -8597,7 +8614,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransZNBColor( UINT16 *pBuffer, UINT32 uiDestPit
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZNBColor" );
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( *z_ <= usZValue ) *d_ = p16BPPPalette[ px_ ]; else *d_ = usColor, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -8837,7 +8854,8 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowZ( UINT16 *pBuffer, UINT32 uiDestPitc
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransShadowZ" );
+	// JA2 PPC: strictly in front only (jae), unlike the plain TransZ blitters.
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( *z_ < usZValue ) { *z_ = usZValue; if( px_ == 254 ) *d_ = ShadeTable[ *d_ ]; else *d_ = p16BPPPalette[ px_ ]; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -8965,7 +8983,8 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowZNB( UINT16 *pBuffer, UINT32 uiDestPi
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransShadowZNB" );
+	// JA2 PPC: colours draw at Z <= usZValue, shadows (254) only at Z < usZValue.
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( *z_ <= usZValue ) { if( px_ != 254 ) *d_ = p16BPPPalette[ px_ ]; else if( *z_ < usZValue ) *d_ = ShadeTable[ *d_ ]; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -9146,7 +9165,8 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowZNBObscured( UINT16 *pBuffer, UINT32 
 
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransShadowZNBObscured" );
+	// JA2 PPC: behind (Z above) non-shadow pixels still draw in the pixelate pattern.
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( *z_ <= usZValue ) { if( px_ != 254 ) *d_ = p16BPPPalette[ px_ ]; else if( *z_ < usZValue ) *d_ = ShadeTable[ *d_ ]; } else if( px_ != 254 && SGP_PIXELATE_ON( uiLineFlag ) ) *d_ = p16BPPPalette[ px_ ], (void)0, uiLineFlag ^= 1 );
 #else
 	__asm {
 
@@ -9329,7 +9349,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowZClip( UINT16 *pBuffer, UINT32 uiDest
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransShadowZClip" );
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( *z_ < usZValue ) { *z_ = usZValue; if( px_ == 254 ) *d_ = ShadeTable[ *d_ ]; else *d_ = p16BPPPalette[ px_ ]; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -9845,7 +9865,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowZNBClip( UINT16 *pBuffer, UINT32 uiDe
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransShadowZNBClip" );
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( *z_ <= usZValue ) { if( px_ != 254 ) *d_ = p16BPPPalette[ px_ ]; else if( *z_ < usZValue ) *d_ = ShadeTable[ *d_ ]; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -10111,7 +10131,11 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowZNBObscuredClip( UINT16 *pBuffer, UIN
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransShadowZNBObscuredClip" );
+	// JA2 PPC: the original never initialises uiLineFlag (stack garbage, so a
+	// random pattern phase) but toggles it for every line skipped at the top;
+	// start it like the other pixelate blitters, at iTempY & 1, plus that.
+	uiLineFlag = ( ( iTempY + TopSkip ) & 1 );
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( *z_ <= usZValue ) { if( px_ != 254 ) *d_ = p16BPPPalette[ px_ ]; else if( *z_ < usZValue ) *d_ = ShadeTable[ *d_ ]; } else if( px_ != 254 && SGP_PIXELATE_ON( uiLineFlag ) ) *d_ = p16BPPPalette[ px_ ], (void)0, uiLineFlag ^= 1 );
 #else
 	__asm {
 
@@ -10402,7 +10426,8 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransShadowBelowOrEqualZNBClip( UINT16 *pBuffer,
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransShadowBelowOrEqualZNBClip" );
+	// JA2 PPC: the assembly is identical to Blt8BPPDataTo16BPPBufferTransShadowZNBClip.
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( *z_ <= usZValue ) { if( px_ != 254 ) *d_ = p16BPPPalette[ px_ ]; else if( *z_ < usZValue ) *d_ = ShadeTable[ *d_ ]; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -10639,7 +10664,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferShadowZ( UINT16 *pBuffer, UINT32 uiDestPitchBYTE
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferShadowZ" );
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( (void)px_, *z_ < usZValue ) { *d_ = ShadeTable[ *d_ ]; *z_ = usZValue; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -10785,7 +10810,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferShadowZClip( UINT16 *pBuffer, UINT32 uiDestPitch
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferShadowZClip" );
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( (void)px_, *z_ < usZValue ) { *z_ = usZValue; *d_ = ShadeTable[ *d_ ]; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -11011,7 +11036,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferShadowZNB( UINT16 *pBuffer, UINT32 uiDestPitchBY
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferShadowZNB" );
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( (void)px_, *z_ < usZValue ) *d_ = ShadeTable[ *d_ ], (void)0, (void)0 );
 #else
 	__asm {
 
@@ -11155,7 +11180,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferShadowZNBClip( UINT16 *pBuffer, UINT32 uiDestPit
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferShadowZNBClip" );
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( (void)px_, *z_ < usZValue ) *d_ = ShadeTable[ *d_ ], (void)0, (void)0 );
 #else
 	__asm {
 
@@ -11408,7 +11433,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransZClip( UINT16 *pBuffer, UINT32 uiDestPitchB
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZClip" );
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( *z_ <= usZValue ) { *z_ = usZValue; *d_ = p16BPPPalette[ px_ ]; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -11663,7 +11688,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransZNBClip( UINT16 *pBuffer, UINT32 uiDestPitc
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZNBClip" );
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( *z_ <= usZValue ) *d_ = p16BPPPalette[ px_ ], (void)0, (void)0 );
 #else
 	__asm {
 
@@ -11917,7 +11942,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferTransZNBClipColor( UINT16 *pBuffer, UINT32 uiDes
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZNBClipColor" );
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( *z_ <= usZValue ) *d_ = p16BPPPalette[ px_ ]; else *d_ = usColor, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -12511,7 +12536,25 @@ BOOLEAN Blt8BPPDataTo16BPPBufferHalfRect( UINT16 *pBuffer, UINT32 uiDestPitchBYT
 	uiSrcSkip			= (uiSrcPitch*2)-(usWidth&0xfffffffe);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferHalfRect" );
+	{
+		UINT8 *pSrc = SrcPtr;
+		UINT16 *pDest = (UINT16 *)DestPtr;
+		UINT32 uiLines = usHeight >> 1, uiCount;
+
+		// JA2 PPC: every second byte of every second line; like the asm, the
+		// counters run through zero for a width or height below 2.
+		do
+		{
+			uiCount = usWidth >> 1;
+			do
+			{
+				*pDest++ = p16BPPPalette[ *pSrc ];
+				pSrc += 2;
+			} while( --uiCount );
+			pSrc += uiSrcSkip;
+			pDest = (UINT16 *)( (UINT8 *)pDest + LineSkip );
+		} while( --uiLines );
+	}
 #else
 	__asm {
 
@@ -12612,7 +12655,8 @@ BOOLEAN Blt8BPPDataTo16BPPBufferMask(UINT16 *pBuffer, UINT32 uiDestPitchBYTES, H
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferMask" );
+	// JA2 PPC: the asm never reads the mask, it is a plain transparent blit.
+	SGP_ETRLE_UNCLIPPED( SrcPtr, DestPtr, usHeight, LineSkip, *d_ = p16BPPPalette[ px_ ], (void)0 );
 #else
 	__asm {
 
@@ -15124,7 +15168,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferOutlineClip( UINT16 *pBuffer, UINT32 uiDestPitch
 	p16BPPPalette = hSrcVObject->pShadeCurrent;
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferOutlineClip" );
+	SGP_ETRLE_CLIPPED( SrcPtr, DestPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( px_ == 254 ) { if( fDoOutline == 1 ) *d_ = s16BPPColor; } else *d_ = p16BPPPalette[ px_ ], (void)0 );
 #else
 	__asm {
 
@@ -15375,7 +15419,8 @@ BOOLEAN Blt8BPPDataTo16BPPBufferOutlineZClip( UINT16 *pBuffer, UINT32 uiDestPitc
 	p16BPPPalette = hSrcVObject->pShadeCurrent;
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferOutlineZClip" );
+	// JA2 PPC: the asm stores ax = (usZValue & 0xff00) | pixel index as the new Z.
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( usZValue >= *z_ ) { if( px_ == 254 ) { if( fDoOutline == 1 ) *d_ = s16BPPColor; } else { *z_ = (UINT16)( ( usZValue & 0xff00 ) | px_ ); *d_ = p16BPPPalette[ px_ ]; } }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -15645,7 +15690,11 @@ BOOLEAN Blt8BPPDataTo16BPPBufferOutlineZPixelateObscuredClip( UINT16 *pBuffer, U
 
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferOutlineZPixelateObscuredClip" );
+	// JA2 PPC: in front (Z <= usZValue) or on the pattern; Z gets usZValue in front
+	// and on flag-clear lines, then (usZValue & 0xff00) | pixel index for colours.
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip,
+		if( usZValue >= *z_ || SGP_PIXELATE_ON( uiLineFlag ) ) { if( usZValue >= *z_ || !( uiLineFlag & 1 ) ) *z_ = usZValue; if( px_ == 254 ) { if( fDoOutline == 1 ) *d_ = s16BPPColor; } else { *z_ = (UINT16)( ( usZValue & 0xff00 ) | px_ ); *d_ = p16BPPPalette[ px_ ]; } },
+		(void)0, uiLineFlag ^= 1 );
 #else
 	__asm {
 
@@ -16040,7 +16089,32 @@ BOOLEAN Blt8BPPDataTo16BPPBufferOutlineShadowClip( UINT16 *pBuffer, UINT32 uiDes
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferOutlineShadowClip" );
+	{
+		UINT8 *pSrc = SrcPtr;
+		INT32 iLines = TopSkip;
+		UINT32 uiRun;
+
+		// JA2 PPC: the asm's top skip loads the first literal byte over the run
+		// length and skips that many bytes, or none if it is 254 (then the rest
+		// of the run is parsed as run bytes). Reproduced here, then the usual
+		// clipped loop without top skip; it shades every literal pixel, 254 too.
+		while( iLines > 0 )
+		{
+			uiRun = *pSrc++;
+			if( uiRun & 0x80 )
+				continue;
+			if( uiRun == 0 )
+			{
+				iLines--;
+				continue;
+			}
+			uiRun = *pSrc;
+			if( uiRun == 254 )
+				continue;
+			pSrc += uiRun;
+		}
+		SGP_ETRLE_CLIPPED( pSrc, DestPtr, 0, LeftSkip, BlitLength, BlitHeight, LineSkip, ( (void)px_, *d_ = ShadeTable[ *d_ ] ), (void)0 );
+	}
 #else
 	__asm {
 
@@ -16297,7 +16371,8 @@ BOOLEAN Blt8BPPDataTo16BPPBufferOutlineZ( UINT16 *pBuffer, UINT32 uiDestPitchBYT
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferOutlineZ" );
+	// JA2 PPC: the asm stores ax = (usZValue & 0xff00) | pixel index as the new Z.
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( usZValue >= *z_ ) { if( px_ == 254 ) { if( fDoOutline == 1 ) *d_ = s16BPPColor; } else { *z_ = (UINT16)( ( usZValue & 0xff00 ) | px_ ); *d_ = p16BPPPalette[ px_ ]; } }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -16431,7 +16506,11 @@ BOOLEAN Blt8BPPDataTo16BPPBufferOutlineZPixelateObscured( UINT16 *pBuffer, UINT3
 	uiLineFlag=(iTempY&1);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferOutlineZPixelateObscured" );
+	// JA2 PPC: in front (Z < usZValue) or on the pattern; Z gets usZValue in front
+	// and on flag-clear lines (the asm falls through into the Z store).
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip,
+		if( usZValue > *z_ || SGP_PIXELATE_ON( uiLineFlag ) ) { if( usZValue > *z_ || !( uiLineFlag & 1 ) ) *z_ = usZValue; if( px_ == 254 ) { if( fDoOutline == 1 ) *d_ = s16BPPColor; } else *d_ = p16BPPPalette[ px_ ]; },
+		(void)0, uiLineFlag ^= 1 );
 #else
 	__asm {
 
@@ -16586,7 +16665,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferOutlineZNB( UINT16 *pBuffer, UINT32 uiDestPitchB
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferOutlineZNB" );
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( usZValue >= *z_ ) { if( px_ == 254 ) { if( fDoOutline == 1 ) *d_ = s16BPPColor; } else *d_ = p16BPPPalette[ px_ ]; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -16726,7 +16805,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferIntensityZ( UINT16 *pBuffer, UINT32 uiDestPitchB
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferIntensityZ" );
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( (void)px_, *z_ < usZValue ) { *d_ = IntensityTable[ *d_ ]; *z_ = usZValue; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -16872,7 +16951,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferIntensityZClip( UINT16 *pBuffer, UINT32 uiDestPi
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferIntensityZClip" );
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( (void)px_, *z_ < usZValue ) { *z_ = usZValue; *d_ = IntensityTable[ *d_ ]; }, (void)0, (void)0 );
 #else
 	__asm {
 
@@ -17098,7 +17177,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferIntensityZNB( UINT16 *pBuffer, UINT32 uiDestPitc
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferIntensityZNB" );
+	SGP_ETRLE_UNCLIPPED_Z( SrcPtr, DestPtr, ZPtr, usHeight, LineSkip, if( (void)px_, *z_ < usZValue ) *d_ = IntensityTable[ *d_ ], (void)0, (void)0 );
 #else
 	__asm {
 
@@ -17242,7 +17321,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferIntensityZNBClip( UINT16 *pBuffer, UINT32 uiDest
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferIntensityZNBClip" );
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( (void)px_, *z_ < usZValue ) *d_ = IntensityTable[ *d_ ], (void)0, (void)0 );
 #else
 	__asm {
 
@@ -17494,7 +17573,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferIntensityClip( UINT16 *pBuffer, UINT32 uiDestPit
 	LineSkip=(uiDestPitchBYTES-(BlitLength*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferIntensityClip" );
+	SGP_ETRLE_CLIPPED( SrcPtr, DestPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, ( (void)px_, *d_ = IntensityTable[ *d_ ] ), (void)0 );
 #else
 	__asm {
 
@@ -17749,7 +17828,7 @@ BOOLEAN Blt8BPPDataTo16BPPBufferIntensity( UINT16 *pBuffer, UINT32 uiDestPitchBY
 	LineSkip=(uiDestPitchBYTES-(usWidth*2));
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferIntensity" );
+	SGP_ETRLE_UNCLIPPED( SrcPtr, DestPtr, usHeight, LineSkip, ( (void)px_, *d_ = IntensityTable[ *d_ ] ), (void)0 );
 #else
 	__asm {
 
@@ -17933,7 +18012,9 @@ INT32  ClipX1, ClipY1, ClipX2, ClipY2;
 	uiLineFlag=(iTempY&1);
 
 #ifdef JA2_PPC
-	SGP_BLIT_NOT_PORTED( "Blt8BPPDataTo16BPPBufferTransZClipPixelateObscured" );
+	// JA2 PPC: the asm toggles the line flag for every line skipped at the top too.
+	uiLineFlag ^= ( TopSkip & 1 );
+	SGP_ETRLE_CLIPPED_Z( SrcPtr, DestPtr, ZPtr, TopSkip, LeftSkip, BlitLength, BlitHeight, LineSkip, if( *z_ < usZValue ) { *z_ = usZValue; *d_ = p16BPPPalette[ px_ ]; } else if( SGP_PIXELATE_ON( uiLineFlag ) ) *d_ = p16BPPPalette[ px_ ], (void)0, uiLineFlag ^= 1 );
 #else
 	__asm {
 

@@ -324,7 +324,12 @@ BOOLEAN MultipleCharacterListEntriesSelected( void );
 void ToggleEntryInSelectedList( INT8 bEntry );
 
 // reset assignments for mercs on selected list who have this assignment
+#ifdef JA2_PPC
+// JA2 PPC: full prototype (INT8 parameter; an empty list conflicts with it).
+void ResetAssignmentsForMercsTrainingUnpaidSectorsInSelectedList( INT8 bAssignment );
+#else
 void ResetAssignmentsForMercsTrainingUnpaidSectorsInSelectedList( );
+#endif
 
 /*
 // plot path for selected character list

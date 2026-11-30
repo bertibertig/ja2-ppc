@@ -711,12 +711,6 @@ BOOLEAN InitAnimationSystem( )
 		return( SET_ERROR( "Problems initializing Animation Profiles" ) );
 	}
 
-#ifdef JA2_PPC
-	// The animation structure files (.jsd) are read by TileEngine/structure.c,
-	// which is not ported yet; soldiers outside a tactical map do not use
-	// them. Until then (Phase 4) the references stay NULL.
-	return( TRUE );
-#endif
 	// OK, Load all animation structures.....
 	for ( cnt1 = 0; cnt1 < TOTALBODYTYPES; cnt1++ )
 	{
