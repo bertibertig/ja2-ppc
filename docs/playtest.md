@@ -127,7 +127,7 @@ Läufe vom 2026-10-28/29 ersetzen das Anspielen von Hand nicht.
       per Skript prüfen: `tools/machw.py autotest
       tests/autotest/phase3-time.txt`.
 
-- [ ] IMP von Hand (m3.6, noch nicht committet): Psych-Pro-Mail, Code
+- [ ] IMP von Hand (m3.6, 51ded46): Psych-Pro-Mail, Code
       XEP624 auf der BSE-Seite, Formular, Fragebogen, Eigenschaften,
       Porträt, Stimme, $3.000 bezahlen; der neue Söldner steht im
       Personal. Fähigkeiten sind Zufall (auch unter Windows).
