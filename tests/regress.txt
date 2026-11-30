@@ -13,3 +13,6 @@ quick phase3-hire   phase3-hire.txt    500
 quick phase3-sites  phase3-sites.txt   700
 quick phase3-imp    phase3-imp.txt     700
 quick phase3-time   phase3-time.txt    700
+quick phase4-omerta phase4-omerta.txt  600
+full  phase4-landing phase4-landing.txt 900
+full  phase4-combat phase4-combat.txt  1200 ok waitcheck team == 0

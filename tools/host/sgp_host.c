@@ -38,6 +38,7 @@ void SGPSrand(unsigned int seed);
 void WarpGameTime(unsigned int seconds, unsigned char warpCode);
 void JA2PPCTestLanded(void);
 void JA2PPCTestAfterWarp(void);
+#include "ja2_test_hooks.h"
 
 extern unsigned char gfProgramIsRunning;
 extern unsigned int guiCurrentScreen;
@@ -131,8 +132,11 @@ static char gAtLines[HOST_AT_LINES][96];
 static int gAtCount, gAtNext, gAtActive, gAtFailures, gAtShots;
 static unsigned long gAtStart, gAtWaitUntil, gAtDeadline, gAtTimeout = 600000;
 static int gAtWaitScreen = -1, gAtWaitLog, gAtWaitFrames;
+static char gAtWaitCheck[64];
+static unsigned long gAtWaitCheckDeadline;
 static char gAtLogText[96];
 static long gAtHeldKey = -1;
+static int gAtHeldButton;
 
 static const char *gAtScreenNames[] = {
     "main", "difficulty", "intro", "load_game", "options", "credits",
@@ -154,7 +158,7 @@ static unsigned long NowMs(void)
 static void AtLog(const char *format, ...)
 {
     va_list arguments;
-    char line[256];
+    char line[512];
     va_start(arguments, format);
     vsnprintf(line, sizeof(line), format, arguments);
     va_end(arguments);
@@ -277,6 +281,66 @@ static int AtCommand(char *line)
         if (command[0] == 'c' || command[0] == 'u')
             SGPCallMouseHook(right ? WM_RBUTTONUP : WM_LBUTTONUP, gMouseX, gMouseY);
         AtLog("%s %d %d%s", command, x, y, right ? " right" : "");
+        return 1;
+    }
+    if (!strcmp(command, "check") || !strcmp(command, "waitcheck")) {
+        char text[96];
+        int result = JA2TestCheck(argument, text, sizeof(text));
+        if (result < 0) {
+            ++gAtFailures;
+            AtLog("FAIL %s", text);
+            return 0;
+        }
+        if (command[0] == 'w') {
+            char *space = strrchr(argument, ' ');
+            *space = 0;
+            snprintf(gAtWaitCheck, sizeof(gAtWaitCheck), "%s", argument);
+            gAtWaitCheckDeadline = NowMs() + strtoul(space + 1, NULL, 10);
+            return 1;
+        }
+        if (result) {
+            AtLog("ok check %s", text);
+        } else {
+            ++gAtFailures;
+            AtLog("FAIL check %s", text);
+        }
+        return 0;
+    }
+    if (!strcmp(command, "if")) {
+        char text[96], then[96];
+        char *rest;
+        int result = JA2TestIf(argument, &rest, text, sizeof(text));
+        if (result < 0) {
+            ++gAtFailures;
+            AtLog("FAIL %s", text);
+            return 0;
+        }
+        AtLog("if %s: %s", text, result ? "yes" : "no");
+        snprintf(then, sizeof(then), "%s", rest);
+        return result ? AtCommand(then) : 0;
+    }
+    if (!strcmp(command, "state")) {
+        char text[320];
+        JA2TestState(text, sizeof(text));
+        AtLog("state %s", text);
+        return 0;
+    }
+    if (!strcmp(command, "move_at") || !strcmp(command, "click_at")) {
+        int right = JA2TestRightButton(argument);
+        if (!JA2PPCTestScreenPos(argument, &x, &y)) {
+            ++gAtFailures;
+            AtLog("FAIL %s: no '%s'", command, argument);
+            return 0;
+        }
+        gMouseX = x; gMouseY = y;
+        SGPCallMouseHook(WM_MOUSEMOVE, gMouseX, gMouseY);
+        if (command[0] == 'c') {
+            /* The tactical UI polls the button state each frame: release later. */
+            SGPCallMouseHook(right ? WM_RBUTTONDOWN : WM_LBUTTONDOWN, gMouseX, gMouseY);
+            gAtHeldButton = right ? 2 : 1;
+            gAtWaitUntil = NowMs() + 150;
+        }
+        AtLog("%s %s = %d,%d", command, argument, x, y);
         return 1;
     }
     if (!strcmp(command, "key")) {
@@ -413,12 +477,30 @@ static void AtFrame(void)
         AtLog("FAIL wait_log '%s' timed out", gAtLogText);
         gAtWaitLog = 0;
     }
+    if (gAtWaitCheck[0]) {
+        char text[96];
+        if (JA2TestCheck(gAtWaitCheck, text, sizeof(text)) > 0) {
+            AtLog("ok waitcheck %s", text);
+            gAtWaitCheck[0] = 0;
+        } else if ((long)(now - gAtWaitCheckDeadline) >= 0) {
+            ++gAtFailures;
+            AtLog("FAIL waitcheck %s timed out", text);
+            gAtWaitCheck[0] = 0;
+        } else {
+            return;
+        }
+    }
     if (gAtWaitFrames > 0) {
         --gAtWaitFrames;
         return;
     }
     if ((long)(now - gAtWaitUntil) < 0)
         return;
+    if (gAtHeldButton) {
+        SGPCallMouseHook(gAtHeldButton == 2 ? WM_RBUTTONUP : WM_LBUTTONUP, gMouseX, gMouseY);
+        gAtHeldButton = 0;
+        return;
+    }
     if (gAtHeldKey >= 0) {
         SGPCallKeyboardHook((DWORD)gAtHeldKey, 0xC0000001UL);
         gAtHeldKey = -1;

@@ -17,6 +17,7 @@ void WarpGameTime(unsigned int seconds, unsigned char warpCode);
 /* ja2_ppc_unported.c: the first tactical entry's end of the game start. */
 void JA2PPCTestLanded(void);
 void JA2PPCTestAfterWarp(void);
+#include "ja2_test_hooks.h"
 
 /*
  * Script format, one command per line, '#' starts a comment:
@@ -90,12 +91,15 @@ static short gShots;
 static Boolean gMouseScripted;
 /* key <name> <ms>: the key to release when the wait ends (0: none). */
 static SDL_Keycode gHeldKey;
+static Uint8 gHeldButton;
 static int gMouseX;
 static int gMouseY;
 static char gWaitLog[64];
 static Boolean gWaitLogSeen;
 static Uint32 gWaitLogDeadline;
 static Boolean gExpectExit;
+static char gWaitCheck[64];
+static Uint32 gWaitCheckDeadline;
 static FILE *gRecord;
 static Uint32 gRecordLast;
 
@@ -132,7 +136,7 @@ static short CurrentScreenIndex(void)
 static void AutotestLog(const char *format, ...)
 {
     va_list arguments;
-    char line[200];
+    char line[400];
     FILE *file;
 
     va_start(arguments, format);
@@ -504,6 +508,72 @@ static Boolean RunCommand(char *line)
         gWaitForDeadline = SDL_GetTicks() + (Uint32)limit;
         return 1;
     }
+    if (strcmp(command, "check") == 0 || strcmp(command, "waitcheck") == 0) {
+        char text[96];
+        int result = JA2TestCheck(argument, text, sizeof(text));
+
+        if (result < 0) {
+            ++gFailures;
+            AutotestLog("FAIL %s", text);
+            return 0;
+        }
+        if (command[0] == 'w') {
+            char *space = strrchr(argument, ' ');
+
+            *space = 0;
+            strncpy(gWaitCheck, argument, sizeof(gWaitCheck) - 1);
+            gWaitCheck[sizeof(gWaitCheck) - 1] = 0;
+            gWaitCheckDeadline = SDL_GetTicks() + (Uint32)strtoul(space + 1, NULL, 10);
+            return 1;
+        }
+        if (result) {
+            AutotestLog("ok check %s", text);
+        } else {
+            ++gFailures;
+            AutotestLog("FAIL check %s", text);
+        }
+        return 0;
+    }
+    if (strcmp(command, "if") == 0) {
+        char text[96];
+        char *then;
+        int result = JA2TestIf(argument, &then, text, sizeof(text));
+
+        if (result < 0) {
+            ++gFailures;
+            AutotestLog("FAIL %s", text);
+            return 0;
+        }
+        AutotestLog("if %s: %s", text, result ? "yes" : "no");
+        return result ? RunCommand(then) : 0;
+    }
+    if (strcmp(command, "state") == 0) {
+        char text[320];
+
+        JA2TestState(text, sizeof(text));
+        AutotestLog("state %s", text);
+        return 0;
+    }
+    if (strcmp(command, "move_at") == 0 || strcmp(command, "click_at") == 0) {
+        int right = JA2TestRightButton(argument);
+        Uint8 button = right ? SDL_BUTTON_RIGHT : SDL_BUTTON_LEFT;
+
+        if (!JA2PPCTestScreenPos(argument, &x, &y)) {
+            ++gFailures;
+            AutotestLog("FAIL %s: no '%s'", command, argument);
+            return 0;
+        }
+        PushMouseMotion(x, y);
+        if (command[0] == 'c') {
+            /* The tactical UI polls the button state each frame, so the
+               release comes later (JA2AutotestFrame). */
+            PushMouseButton(SDL_MOUSEBUTTONDOWN, button, x, y);
+            gHeldButton = button;
+            gWaitUntilTicks = SDL_GetTicks() + 150;
+        }
+        AutotestLog("%s %s = %d,%d", command, argument, x, y);
+        return 1;
+    }
     if (strcmp(command, "shot") == 0) {
         TakeShot(argument);
         return 0;
@@ -590,6 +660,20 @@ void JA2AutotestFrame(void)
             return;
         }
     }
+    if (gWaitCheck[0] != 0) {
+        char text[96];
+
+        if (JA2TestCheck(gWaitCheck, text, sizeof(text)) > 0) {
+            AutotestLog("ok waitcheck %s", text);
+            gWaitCheck[0] = 0;
+        } else if ((Sint32)(SDL_GetTicks() - gWaitCheckDeadline) >= 0) {
+            ++gFailures;
+            AutotestLog("FAIL waitcheck %s timed out", text);
+            gWaitCheck[0] = 0;
+        } else {
+            return;
+        }
+    }
     if (gExpectExit) {
         return;
     }
@@ -601,6 +685,11 @@ void JA2AutotestFrame(void)
         if (gHeldKey != 0) {
             PushKey(SDL_KEYUP, gHeldKey);
             gHeldKey = 0;
+            return;
+        }
+        if (gHeldButton != 0) {
+            PushMouseButton(SDL_MOUSEBUTTONUP, gHeldButton, gMouseX, gMouseY);
+            gHeldButton = 0;
             return;
         }
     }

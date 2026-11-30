@@ -1,0 +1,131 @@
+# Phase 4 (m4.3/m4.4): after the landing (phase4-landing.txt) Gus has the
+# interrupt: he aims at the nearest seen enemy, fires, ends the turn and the
+# AI takes its turn until it is the player's turn again.
+timeout 1200
+wait 20000
+expect main
+click 318 286
+wait 3000
+expect difficulty
+click 200 437
+wait 2000
+expect msgbox
+click 278 314
+wait 8000
+expect intro
+seed 1
+key Escape
+waitfor laptop 30000
+wait 3000
+click 549 100
+wait 3000
+click 325 234
+wait 3000
+click 60 112
+wait 2000
+click 160 112
+wait 6000
+click 278 275
+wait 5000
+click 228 258
+wait 6000
+click 160 160
+wait 6000
+click 380 409
+wait 9000
+click 283 193
+wait 3000
+click 245 161
+wait 2000
+click 307 244
+wait 8000
+shot omerta_hired
+key Escape
+wait 8000
+shot omerta_map
+key Escape
+wait 3000
+shot omerta_map2
+key Space
+waitfor game 60000
+wait 15000
+shot omerta_heli
+wait 20000
+shot omerta_landed
+key Escape
+wait 5000
+shot t_help_closed
+wait 20000
+shot t_heli1
+wait 20000
+shot t_heli2
+# Wait for the fight instead of a fixed time: when Gus spots the enemy
+# depends on the frame timing.
+waitcheck turnbased == 1 180000
+waitcheck player_or_box == 1 120000
+if msgbox == 1 key Escape
+waitcheck team == 0 120000
+wait 2000
+shot t_ready
+state
+check turnbased == 1
+check team == 0
+check enemy_on_screen == 1
+# m4.3: Omerta's ambience records are loaded (birds, wind).
+check ambients >= 1
+move_at enemy
+wait 1500
+shot c_aim
+# Turn-based: the first click aims (CONFIRM_ACTION_MODE), the second fires
+# (Turn Based Input.c); the same for moves (path, then go).
+click_at enemy
+wait 1500
+shot c_fire
+click_at enemy
+waitcheck merc_ap < 25 15000
+wait 6000
+state
+check merc_ammo < 30
+shot c_shot
+key d
+wait 3000
+shot c_ai
+# 3 enemies against 1 merc: the AI may offer surrender once (DecideAction.c).
+waitcheck player_or_box == 1 120000
+if msgbox == 1 shot c_surrender
+if msgbox == 1 key Escape
+waitcheck team == 0 120000
+wait 3000
+state
+check mercs >= 1
+shot c_turn2
+# Turn 2: walk two tiles (click, confirm; the first click after the AI's
+# turn may only close its message), then shoot again.
+click_at rel -2 0
+wait 1500
+shot c_path
+if merc_grid == 4871 click_at rel -2 0
+wait 1500
+if merc_moving == 0 if merc_grid == 4871 click_at rel -2 0
+waitcheck merc_grid != 4871 15000
+waitcheck merc_moving == 0 15000
+wait 2000
+state
+shot c_moved
+# Shoot again if an enemy is still in sight from the new tile (where the
+# enemies stand after their turn depends on the AI's rolls).
+if enemy_on_screen == 1 move_at enemy
+wait 1500
+if enemy_on_screen == 1 click_at enemy
+wait 1500
+# ui_mode 8 = CONFIRM_ACTION_MODE (aimed, Handle UI.h)
+if ui_mode == 8 click_at enemy
+wait 8000
+state
+shot c_shot2
+# Right click on Gus's portrait: his inventory panel (tactical help text).
+click 40 395 right
+wait 2000
+check merc_items >= 1
+shot c_inventory
+quit

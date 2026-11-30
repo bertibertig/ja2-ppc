@@ -340,3 +340,71 @@ PowerBook G3, same script and machine state, `b3227ac` vs. m3.4
 - **`IMP.dat` byte order confirmed:** the Mac's and Windows' files for the
   same answers differ only in those rolled bytes (4 of 724).
 - Windows writes `IMP.dat` into `Data\`, as the port does.
+
+## Tactical layer (Phase 4, 2026-11-30)
+
+- **The whole remaining game compiles at once:** the tactical, AI and
+  strategic files depend on each other too tightly to bring in one by one
+  (`gamescreen.c` reaches into nearly every module), so all remaining
+  `.c` files of TileEngine, Tactical, TacticalAI and Strategic plus
+  `gamescreen.c`, `Loading Screen.c`, `SaveLoadGame.c`, `SaveLoadScreen.c`
+  and five Utils files came in together (126 files). `ja2_ppc_unported.c`
+  now holds only the autotest hooks, `AniEditScreen` (editor) and the
+  registry stub. `Tactical/PATHAI.C` and `QARRAY.C` have an uppercase
+  `.C` and need the `JA2_UPPERCASE_C` list, or the Mac link misses
+  `PlotPath`/`FindBestPath`.
+- **Byte order of the map formats:** every load site of `LoadWorld` and
+  its helpers swaps explicitly (behind `JA2_PPC`, size asserts beside
+  them): `.jsd` structure files (header, aux tile data, each
+  `DB_STRUCTURE` and its tiles, `SwapStructureDataLE`), tileset counts
+  (`WorldDat.c`), the map header (the major version is a `FLOAT`:
+  `SGPSwapLE32Bytes`), per-tile heights and type indices, lights
+  (`LIGHT_SPRITE`, `.lht` templates), `MAPCREATE_STRUCT`, world items
+  (`SwapWorldItemLE`, `SwapObjectTypeLE` with the union picked by the item
+  class: bomb, gun ammo or money), soldier placements
+  (`SwapBasicSoldierCreateLE`, `SwapSoldierCreateLE`), exit grids, doors,
+  schedules, ambience and edge points. Host and PPC struct sizes match
+  (e.g. `SOLDIERCREATE` 1040, `WORLDITEM` 52, `OBJECTTYPE` 36).
+- **Blitters:** all 45 16-bit-destination blitters of
+  `vobject_blitters.c` and the 8 asm blocks of `renderworld.c` are C now,
+  each checked against the original assembly (compiled with
+  `clang -m32 -fasm-blocks`) on 20000 random cases with 0 mismatches.
+  Quirks kept: the obscured trans-shadow blitter reads an uninitialised
+  line flag in the asm (the port starts it at `(y + top skip) & 1`, so
+  the obscured checkerboard stays aligned to screen rows); clipped ETRLE
+  blitters skip by the asm's rules. The ETRLE hit test in
+  `Interactive Tiles.c` and `FPMult32` in `LOS.c` (64-bit multiply) were
+  asm too.
+- **Prototype mismatches MSVC accepted:** `DeleteStructureFromTile`,
+  `HandleAirRaidEndTurn`,
+  `ResetAssignmentsForMercsTrainingUnpaidSectorsInSelectedList`; declared
+  as defined behind `JA2_PPC` (a PPC call through the wrong prototype
+  passes arguments in the wrong registers).
+- **Busy waits on the game clock:** `BeginLoadScreen` (strategicmap.c)
+  spins on `guiBaseJA2Clock` until the load screen has been up long
+  enough. The Mac clock is a Time Manager task and runs, but the host's
+  timers ran only from the message pump, so the host hung there; host
+  timers are serviced by a thread every 1 ms now (`sgp_win32_msg.c`).
+- **Test hooks:** `check`/`waitcheck`/`state` read the tactical state and
+  `move_at`/`click_at` click on the selected merc, the nearest seen enemy
+  or a gridno (`ja2_test_hooks.h`, game side in `ja2_ppc_unported.c`),
+  so combat scripts do not depend on where the camera is. `winref.sh run`
+  replays the positions from a port run's log (`WINREF_POSITIONS`).
+- **Fights depend on frame timing, not only on the seed:** with `seed 1`
+  the landing is the same in every run, but when Gus spots the roof
+  soldier, who gets the interrupt and where the AI moves differ between
+  host runs and QEMU (the game's sight and AI checks run per frame and per
+  clock tick). Combat scripts wait for states (`waitcheck turnbased == 1`,
+  `waitcheck team == 0`) and branch with `if` (surrender box, enemy in
+  view); they never assume a fixed outcome.
+- **Turn-based input is two clicks:** on button down in move mode the UI
+  plans the path (`C_WAIT_FOR_CONFIRM`), the next release moves
+  (`CONFIRM_MOVE_MODE`); on an enemy the first release aims
+  (`CONFIRM_ACTION_MODE`), the second fires. The first click after the
+  AI's turn can be taken by the UI message. The tactical UI polls the
+  button state once per frame, so a press and release in the same frame
+  is lost: `click_at` holds the button for 150 ms.
+- **The AI offers surrender** when three or more enemies face fewer than
+  four mercs and no militia (`DecideAction.c`), once per sector
+  (`ENEMY_OFFERED_SURRENDER`); Gus alone in Omerta meets it. It shows a
+  yes/no box on the enemy's turn.

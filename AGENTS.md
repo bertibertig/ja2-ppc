@@ -106,19 +106,15 @@ edited.
   arrivals (m3.5) `Strategic/` Strategic Merc Handler, Strategic Event
   Handler, Strategic Movement and `Tactical/Squads.c`; `Utils/message.c`,
   `Event Pump.c`; `TileEngine/environment.c`; `HelpScreen.c`.
-- `InitTacticalEngine` (Overhead.c) runs only the ported steps under
-  JA2_PPC: dirty rects, `InitializeTacticalInterface` (interface graphics;
-  the laptop shows item pictures), game video objects, `LoadPaletteData`
-  and `InitOverhead` (soldier and team tables). `InitAnimationSystem`
-  loads the animation tables but skips the `.jsd` structure files until
-  `TileEngine/structure.c` is ported (Phase 4).
+- Since Phase 4 `InitTacticalEngine` (Overhead.c) and
+  `InitAnimationSystem` (with the `.jsd` structure files) run in full.
 - `prof.dat` records are swapped by `SwapMercProfileLE` (Soldier
   Profile.c, 716 bytes, size-asserted); reuse it for `IMP.dat` and save
   games. AIM bios are wide text, swapped at the load in `AimMembers.c`.
   Also swapped: `ja2pal.dat` counts (Soldier Control.c), `ja2bin.dat`
   (Animation Control.c), `ANIMPROF.DAT` tile flags (Animation Data.c).
 - Time passes only on the map and tactical screens (`UpdateClock`), as on
-  Windows; tests use the autotest `warp` as the map screen's time
+  Windows; Phase 3 tests use the autotest `warp` as the map screen's time
   compression (it stops quotes started meanwhile, as entering the laptop
   does) and `landed` for the end of the game start (first tactical entry,
   `fDidGameJustStart`), until Phases 4/5 provide both.
@@ -133,6 +129,30 @@ edited.
   stand-ins the new files define and adds stand-ins (original signature,
   original initializers) for what they call. Review the generated `0`
   results that matter (soldier IDs are `NOBODY`, not 0).
+
+### Tactical layer (Phase 4, 2026-11-30)
+
+- All remaining `.c` files of TileEngine, Tactical, TacticalAI and
+  Strategic, plus `gamescreen.c`, `Loading Screen.c`, `SaveLoadGame.c`,
+  `SaveLoadScreen.c` and Utils `Animated ProgressBar.c`, `Event Manager.c`,
+  `PopUpBox.c`, `MapUtility.c`, `Debug Control.c`, are compiled (126 files,
+  only the editor is left out). `.C` files (`PATHAI.C`, `QARRAY.C`) belong
+  in `JA2_UPPERCASE_C`. `ja2_ppc_unported.c` keeps only `AniEditScreen`,
+  the registry stub and the autotest hooks.
+- Map loading swaps at every load site (`LoadWorld` and helpers,
+  `structure.c`, `lighting.c`, `World Items.c` with `SwapWorldItemLE`/
+  `SwapObjectTypeLE`, `Soldier Create.c` with `SwapBasicSoldierCreateLE`/
+  `SwapSoldierCreateLE`, exit grids, doors, schedules, ambience, edge
+  points); see docs/findings.md "Tactical layer".
+- The Z-buffer blitters (`vobject_blitters.c`) and the `renderworld.c`
+  asm are C, checked against the assembly; the 8-bit-destination
+  blitters are not ported (the game draws into 16-bit surfaces only; none
+  was called in the Phase 4 runs).
+- Autotest commands for tactical scripts (both runners,
+  `ja2_test_hooks.h`): `check`/`waitcheck`/`if KEY OP N`, `state`,
+  `move_at`/`click_at merc|enemy|grid N|rel DX DY`. `click_at` holds the
+  button 150 ms (the tactical UI polls it per frame). In turn-based mode
+  the original needs two clicks: aim/path, then fire/go.
 
 ### Platform layer
 
@@ -238,13 +258,13 @@ edited.
 - Blitters: every x86 `__asm` block in `vobject_blitters.c` is wrapped in
   `#ifdef JA2_PPC`. The C versions use the macros in `sgp_blit_c.h`, which
   follow the assembly's control flow exactly (incl. its clipping quirks).
-  Ported so far: the 2D set (transparent, shadow, trans-shadow, mono
-  shadow, outline, mirror, half, 16-bit copies, fills, shadow rects). The
-  Z-buffer/tactical and 8-bit-destination blitters log
-  `SGP: blitter X is not ported yet` and return FALSE until Phase 4.
+  Ported: the 2D set (transparent, shadow, trans-shadow, mono
+  shadow, outline, mirror, half, 16-bit copies, fills, shadow rects) and,
+  in Phase 4, the Z-buffer/tactical set. The 8-bit-destination blitters
+  log `SGP: blitter X is not ported yet` and return FALSE.
   Phase 2 added `Blt16BPPBufferPixelateRectWithColor` (disabled buttons).
   Phase 3 added `Blt8BPPDataTo16BPPBufferOutlineShadow` (item shadows;
-  its clipped variant has its own top-skip quirk and waits for Phase 4).
+  its clipped variant, with its own top-skip quirk, came in Phase 4).
 - Verification: `tests/autotest/phase2-menus.txt` plus
   `tools/compare_screens.py` against the Windows reference (winref skill).
 

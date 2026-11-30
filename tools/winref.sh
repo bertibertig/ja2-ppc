@@ -138,7 +138,18 @@ cmd_run() {
     # the game's screen id or log, so expect/file are skipped, waitfor waits
     # 3 s, wait_log waits its time limit (default 5 s); seed/warp/mark/
     # timeout/frames only log. Times are milliseconds as on the Mac.
-    local script=$1 cmd rest out
+    # check/state/if are skipped and waitcheck waits min(time limit, 20 s);
+    # move_at/click_at take their screen positions, in order, from a port
+    # run's log given as WINREF_POSITIONS (lines "click_at enemy = X,Y").
+    local script=$1 cmd rest out pos=() posi=0 xy
+    if [[ -n "${WINREF_POSITIONS:-}" ]]; then
+        # Positions of clicks that ran inside an "if" are left out: the
+        # reference skips "if" lines (it cannot read the game's state).
+        mapfile -t pos < <(grep -E 'Autotest: ' "$WINREF_POSITIONS" | awk '
+            / if .*: yes$/ { skip = 1; next }
+            match($0, /(move_at|click_at) .* = [0-9-]+,[0-9-]+/) { if (!skip) { s = substr($0, RSTART, RLENGTH); sub(/.* = /, "", s); print s } }
+            { skip = 0 }')
+    fi
     running || die "not running"
     [[ -f "$script" ]] || die "no script $script"
     out="$OUT_DIR/$(basename "$script" .txt)"
@@ -164,6 +175,15 @@ cmd_run() {
             down|up) set -- $rest; b=${3:-1}; [ "$b" = right ] && b=3
                      xd mousemove --sync "$1" "$2" "mouse$cmd" "$b" ;;
             shot) cmd_shot "$out/$rest.png" >/dev/null; echo "winref: shot $out/$rest.png" ;;
+            move_at|click_at)
+                if (( posi >= ${#pos[@]} )); then echo "winref: skipped $cmd $rest (no position)"; continue; fi
+                xy=${pos[posi]}; posi=$((posi + 1)); b=1; [[ "$rest" == *" right" ]] && b=3
+                if [[ "$cmd" == move_at ]]; then xd mousemove --sync "${xy%,*}" "${xy#*,}"
+                else xd mousemove --sync "${xy%,*}" "${xy#*,}" click "$b"; fi
+                echo "winref: $cmd $rest at $xy" ;;
+            waitcheck) set -- $rest; ms=${4:-3000}; (( ms > 20000 )) && ms=20000
+                       sleep "$(awk -v ms="$ms" 'BEGIN { printf "%.3f", ms / 1000 }')" ;;
+            check|state|if) echo "winref: skipped $cmd $rest" ;;
             log|mark) echo "winref: $rest" ;;
             expect|file|expect_exit|seed|warp|timeout|frames) echo "winref: skipped $cmd $rest" ;;
             quit) break ;;

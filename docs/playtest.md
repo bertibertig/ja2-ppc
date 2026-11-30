@@ -132,22 +132,36 @@ Läufe vom 2026-10-28/29 ersetzen das Anspielen von Hand nicht.
       Porträt, Stimme, $3.000 bezahlen; der neue Söldner steht im
       Personal. Fähigkeiten sind Zufall (auch unter Windows).
 
-### Taktik (Phase 4, noch nicht committet)
+### Taktik (Phase 4: 8b4e5f4, Rest noch nicht committet)
+
+Automatisch geprüft nur auf QEMU und dem Linux-Host (`phase4-omerta`,
+`phase4-landing`, `phase4-combat`); das PowerBook war aus. Von Hand und
+auf dem PowerBook ist alles noch offen.
 
 - [ ] Nach dem Anheuern den Laptop verlassen: Kartenbildschirm, dann
       Zeitraffer (Leertaste) startet den Hubschrauberflug nach Omerta (A9);
-      Ladebalken, dann die Karte von Omerta wie unter Windows (m4.1).
+      Ladebalken, dann die Karte von Omerta mit der Taktik-Hilfe wie unter
+      Windows (m4.1; auf QEMU 100 % gleich).
 - [ ] Omerta: Boden, Häuser, Bäume, Dächer und Schatten an der richtigen
       Stelle; beim Scrollen keine Streifen oder falschen Kacheln (Z-Buffer-
       Blitter, renderworld.c, Byte-Order der Kartendatei).
+- [ ] Hubschrauber mit Schatten fliegt ein, Gus seilt sich ab, sagt „Ich
+      nehme Feinde wahr“; Porträt, Waffe und Team-Leiste unten (m4.2).
 - [ ] Söldner hinter Wänden erscheinen als Umriss/Raster (Obscured-
       Blitter), Schatten und halbdurchsichtige Objekte stimmen,
       Umriss unter dem Mauszeiger (m4.2).
-- [ ] Söldner laufen (Klick auf den Boden), Türen öffnen, Gegenstände
-      aufheben und ablegen, Licht und Nacht, Umgebungsgeräusche (m4.3).
-- [ ] Erster Kampf gegen die Soldaten in Omerta: rundenbasiert,
-      Aktionspunkte, Schießen mit Treffern und Schusston, die KI bewegt sich
-      und schießt zurück (m4.4).
+- [ ] „UNTERBRECHUNG!“: der rundenbasierte Kampf beginnt, der Gegner auf
+      dem Dach schießt mit Leuchtspur (m4.2/m4.4).
+- [ ] Laufen im Rundenmodus: erster Klick zeigt Weg und AP-Kosten, zweiter
+      Klick läuft; Türen öffnen, Gegenstände aufheben und ablegen, Licht und
+      Nacht, Umgebungsgeräusche (m4.3).
+- [ ] Schießen: erster Klick auf den Gegner zielt, zweiter schießt; AP und
+      Munition sinken, Treffer mit Blut und Schusston, ein Gegner fällt
+      (m4.4).
+- [ ] Taste D beendet den Zug; „SPIELZUG GEGNER“, die KI bewegt sich und
+      schießt zurück, bei 3 gegen 1 fragt sie einmal „Ergeben?“ (Nein
+      wählen); danach wieder „SPIELZUG SPIELER“ (m4.4).
+- [ ] Klick aufs Porträt: Inventar von Gus mit seinen Gegenständen.
 - [ ] Übersichtskarte (Radar unten rechts) und die halbe Kartenansicht
       (Taste Einfg/„overhead map“, `HalfRect`-Blitter).
 

@@ -10,10 +10,12 @@ phase or milestone in brackets. Finished work is kept by phase under
 
 ## Start here (2026-11-29)
 
-Phase 3 is done (m3.6, 2026-11-30, docs/milestones/m3.6): sites and IMP
-match Windows on the PowerBook. Next is **Phase 4, m4.1**: the first
-tactical map (world, tilesets, render world). m3.5 (time passing, arrivals,
-M.E.R.C., insurance) and m3.4 (platform update) came before. Test paths now: host
+Phase 4 runs on QEMU and the host (m4.1–m4.4, 2026-11-30): the whole
+remaining game is compiled, Omerta loads 100 % like Windows, Gus lands,
+walks, shoots, and the AI takes its turn. **The PowerBook was off: run
+`phase4-omerta`, `phase4-landing` and `phase4-combat` there first** (see
+"Phase 4" below), then Phase 5 (map screen, travel). Phase 3 is done
+(m3.6, 2026-11-30). Test paths now: host
 `tools/regress.sh`, QEMU agent VM (`tools/os9-emu.sh agent-start`,
 `tools/machw.py --target qemu-os9`), PowerBook (`tools/machw.py`), macdbg
 debug channel (`dbg_cmd`, `wait_checkpoint`), Windows original
@@ -46,9 +48,9 @@ Open leftovers:
 
 ### Phase 3: laptop
 
-- [ ] Leaving the laptop into the map screen (Phase 5): until then time
-      only passes through the autotest `warp`, and the game start ends
-      through `landed` (docs/findings.md "Time passing and arrivals").
+- [x] Leaving the laptop into the map screen: works since Phase 4 (Escape,
+      then Space starts the time compression and the helicopter drop);
+      the Phase 3 scripts keep `warp`/`landed`, which are still valid.
 - [ ] Port what the daily updates still miss: `Tactical/Campaign.c`
       (`HandleUnhiredMercImprovement`/`Deaths`), `Tactical/Morale.c`
       (`DailyMoraleUpdate`, `HandleMoraleEvent`), `Strategic Pathing.c`;
@@ -60,16 +62,34 @@ Open leftovers:
       (M.E.R.C. server down) with Windows once the map screen passes time
       there [Phase 5].
 
+### Phase 4: tactical (QEMU/host done 2026-11-30)
+
+- [ ] **PowerBook acceptance** of m4.1–m4.4: `tools/machw.py autotest`
+      with `phase4-omerta.txt`, `phase4-landing.txt`, `phase4-combat.txt`;
+      compare with the QEMU shots; frame times in Omerta (profile build)
+      and memory (`mem_history`, the 32 MB `SIZE` partition with a map
+      loaded) [m4.x].
+- [ ] Battle and ambience sounds by ear (QEMU has no usable sound out of
+      the headless VM): gunshots, hits, the helicopter, birds/wind; the
+      logs show no sound errors [m4.3/m4.4, Phase 7].
+- [ ] Doors, picking up and dropping items, night lighting: not scripted
+      yet (`click_at grid N` on a door or item, `check world_items`) [m4.3].
+- [ ] The fight in `phase4-combat.txt` differs from Windows after the
+      landing: winref cannot be seeded, so the enemies stand and act
+      elsewhere. Compare a fight on Windows by hand, or seed through a save
+      game once Phase 6 loads Windows saves [m4.4/Phase 6].
+- [ ] Host link warns about size discrepancies of common symbols (e.g.
+      `FactDescText`: 4 bytes in AimArchives.c, 2004 in QuestText.c):
+      `-fcommon` tentative definitions with different sizes. Check each;
+      the Mac link (no `-fcommon` warning) may place them differently [Phase 4].
+- [ ] 8-bit-destination blitters and `Blt8BPPDataTo16BPPBufferFullTransparent`
+      stay unported (no caller hit; the game draws into 16-bit surfaces).
+
 ### Later phases
 
-- [ ] Phase 4 tactical (m4.1–m4.4), Phase 5 strategic, Phase 6 save games
-      (Windows save compatibility), Phase 9 English build and Mac OS 8.6
-      test (see plan.md).
-- [ ] 74 blitters still log "not ported yet" (Z-buffer, tactical, 8-bit
-      destination). Port each when its first caller arrives, against the
-      assembly [Phase 4].
-- [ ] Ambience, random sounds, battle sounds as samples; check
-      `SoundPlayRandom`/ambience once tactical maps load [Phase 4/7].
+- [ ] Phase 5 strategic, Phase 6 save games (Windows save
+      compatibility), Phase 9 English build and Mac OS 8.6 test (see
+      plan.md).
 - [ ] Laptop temp files (`finances.dat`, `history.dat`, `files.dat`) are
       native-order on the Mac; swap them when Windows save games are
       supported, together with `IMP.dat` [Phase 6].
@@ -188,6 +208,19 @@ Open leftovers:
 - [x] Stand-ins with a meaningful "none": no laptop file calls a 0/NULL
       stand-in directly; `WhoIsThere2` now `NOBODY`, `ClosestPC`
       `NOWHERE`.
+
+### Phase 4 tactical on QEMU/host (m4.1–m4.4, 2026-11-30)
+
+- [x] All remaining TileEngine, Tactical, TacticalAI and Strategic files
+      plus gamescreen, load screen, save/load compiled (126 files); the
+      stand-ins are gone.
+- [x] Byte order of every map load site; the Z-buffer blitters and the
+      `renderworld.c` asm in C, checked against the assembly.
+- [x] Host timer thread (load screen busy-waits on the clock).
+- [x] Autotest hooks `check`/`waitcheck`/`if`/`state`/`move_at`/
+      `click_at` on Mac and host; `winref.sh run` replays positions.
+- [x] `phase4-omerta`, `phase4-landing`, `phase4-combat` pass on QEMU
+      and the host; Omerta 100 % against winref.
 
 ### Phase 7 (m7.1)
 

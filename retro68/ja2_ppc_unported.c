@@ -142,6 +142,254 @@ void JA2PPCTestAfterWarp( void )
 	HandleDialogue( );
 }
 
+// Test hooks for the autotest commands "check", "waitcheck", "state" and
+// "click_at" (Phase 4): a few numbers of the tactical state and the screen
+// position of a soldier or a gridno, so scripts can click on the enemy or a
+// tile and check what happened instead of relying on fixed coordinates.
+
+#include "Soldier Find.h"
+#include "World Items.h"
+
+static SOLDIERTYPE *JA2PPCTestMerc( void )
+{
+	if ( gusSelectedSoldier == NOBODY )
+	{
+		return( NULL );
+	}
+	return( MercPtrs[ gusSelectedSoldier ] );
+}
+
+static BOOLEAN JA2PPCTestAlive( SOLDIERTYPE *pSoldier )
+{
+	return( pSoldier->bActive && pSoldier->bInSector && pSoldier->bLife > 0 );
+}
+
+void GetSoldierScreenRect( SOLDIERTYPE *pSoldier, SGPRect *pRect );
+
+// The point a click on the soldier should hit: the upper body.
+static void JA2PPCTestSoldierPoint( SOLDIERTYPE *pSoldier, int *piX, int *piY )
+{
+	SGPRect aRect;
+
+	GetSoldierScreenRect( pSoldier, &aRect );
+	*piX = ( aRect.iLeft + aRect.iRight ) / 2;
+	*piY = aRect.iTop + ( aRect.iBottom - aRect.iTop ) * 2 / 5;
+}
+
+// The living enemy nearest to the selected merc; only seen ones if fSeen,
+// only ones inside the tactical viewport if fOnScreen (a click outside it
+// scrolls the map instead).
+static SOLDIERTYPE *JA2PPCTestEnemy( BOOLEAN fSeen, BOOLEAN fOnScreen )
+{
+	SOLDIERTYPE *pMerc = JA2PPCTestMerc( ), *pBest = NULL;
+	INT32 iID, iBest = 0x7fffffff;
+
+	for ( iID = gTacticalStatus.Team[ ENEMY_TEAM ].bFirstID; iID <= gTacticalStatus.Team[ ENEMY_TEAM ].bLastID; iID++ )
+	{
+		SOLDIERTYPE *pSoldier = MercPtrs[ iID ];
+		INT32 iDist;
+
+		if ( !JA2PPCTestAlive( pSoldier ) || ( fSeen && pSoldier->bVisible != TRUE ) )
+		{
+			continue;
+		}
+		if ( fOnScreen )
+		{
+			int iX, iY;
+
+			JA2PPCTestSoldierPoint( pSoldier, &iX, &iY );
+			if ( iX < gsVIEWPORT_START_X + 4 || iX >= gsVIEWPORT_END_X - 4 ||
+				iY < gsVIEWPORT_WINDOW_START_Y + 4 || iY >= gsVIEWPORT_WINDOW_END_Y - 4 )
+			{
+				continue;
+			}
+		}
+		iDist = pMerc ? PythSpacesAway( pMerc->sGridNo, pSoldier->sGridNo ) : 0;
+		if ( iDist < iBest )
+		{
+			iBest = iDist;
+			pBest = pSoldier;
+		}
+	}
+	return( pBest );
+}
+
+int JA2PPCTestQuery( const char *pKey, long *plValue )
+{
+	SOLDIERTYPE *pMerc = JA2PPCTestMerc( ), *pEnemy;
+	INT32 iID;
+	long lCount = 0;
+
+	if ( strcmp( pKey, "turnbased" ) == 0 )
+	{
+		*plValue = ( gTacticalStatus.uiFlags & TURNBASED ) && ( gTacticalStatus.uiFlags & INCOMBAT );
+		return( 1 );
+	}
+	if ( strcmp( pKey, "ui_mode" ) == 0 )
+	{
+		*plValue = gCurrentUIMode;
+		return( 1 );
+	}
+	if ( strcmp( pKey, "msgbox" ) == 0 )
+	{
+		*plValue = guiCurrentScreen == MSG_BOX_SCREEN;
+		return( 1 );
+	}
+	// The AI's turn is over, or it waits for an answer in a message box
+	// (the enemy's surrender offer).
+	if ( strcmp( pKey, "player_or_box" ) == 0 )
+	{
+		*plValue = gTacticalStatus.ubCurrentTeam == gbPlayerNum || guiCurrentScreen == MSG_BOX_SCREEN;
+		return( 1 );
+	}
+	// Map ambience records (birds, wind...), active light sprites, the
+	// ambient light level (lower is brighter).
+	if ( strcmp( pKey, "ambients" ) == 0 )
+	{
+		*plValue = gsNumAmbData;
+		return( 1 );
+	}
+	if ( strcmp( pKey, "lights" ) == 0 )
+	{
+		for ( iID = 0; iID < MAX_LIGHT_SPRITES; iID++ )
+		{
+			lCount += ( LightSprites[ iID ].uiFlags & LIGHT_SPR_ACTIVE ) != 0;
+		}
+		*plValue = lCount;
+		return( 1 );
+	}
+	if ( strcmp( pKey, "light_level" ) == 0 )
+	{
+		*plValue = LightGetAmbient( );
+		return( 1 );
+	}
+	if ( strcmp( pKey, "team" ) == 0 )
+	{
+		*plValue = gTacticalStatus.ubCurrentTeam;
+		return( 1 );
+	}
+	if ( strcmp( pKey, "minutes" ) == 0 )
+	{
+		*plValue = (long)GetWorldTotalMin( );
+		return( 1 );
+	}
+	if ( strcmp( pKey, "world_items" ) == 0 )
+	{
+		*plValue = (long)guiNumWorldItems;
+		return( 1 );
+	}
+	if ( strcmp( pKey, "enemies" ) == 0 || strcmp( pKey, "enemies_seen" ) == 0 || strcmp( pKey, "enemy_life" ) == 0 )
+	{
+		for ( iID = gTacticalStatus.Team[ ENEMY_TEAM ].bFirstID; iID <= gTacticalStatus.Team[ ENEMY_TEAM ].bLastID; iID++ )
+		{
+			SOLDIERTYPE *pSoldier = MercPtrs[ iID ];
+
+			if ( !JA2PPCTestAlive( pSoldier ) )
+			{
+				continue;
+			}
+			if ( strcmp( pKey, "enemy_life" ) == 0 )
+			{
+				lCount += pSoldier->bLife;
+			}
+			else if ( strcmp( pKey, "enemies" ) == 0 || pSoldier->bVisible == TRUE )
+			{
+				lCount++;
+			}
+		}
+		*plValue = lCount;
+		return( 1 );
+	}
+	if ( strcmp( pKey, "mercs" ) == 0 )
+	{
+		for ( iID = gTacticalStatus.Team[ OUR_TEAM ].bFirstID; iID <= gTacticalStatus.Team[ OUR_TEAM ].bLastID; iID++ )
+		{
+			lCount += JA2PPCTestAlive( MercPtrs[ iID ] );
+		}
+		*plValue = lCount;
+		return( 1 );
+	}
+	// Whether "move_at enemy"/"click_at enemy" has a target.
+	if ( strcmp( pKey, "enemy_on_screen" ) == 0 )
+	{
+		*plValue = JA2PPCTestEnemy( TRUE, TRUE ) != NULL;
+		return( 1 );
+	}
+	if ( strcmp( pKey, "enemy_grid" ) == 0 )
+	{
+		pEnemy = JA2PPCTestEnemy( FALSE, FALSE );
+		*plValue = pEnemy ? pEnemy->sGridNo : -1;
+		return( 1 );
+	}
+	if ( strncmp( pKey, "merc_", 5 ) == 0 )
+	{
+		const char *pField = pKey + 5;
+
+		if ( pMerc == NULL )
+		{
+			*plValue = -1;
+			return( strcmp( pField, "id" ) == 0 || strcmp( pField, "grid" ) == 0 || strcmp( pField, "life" ) == 0 ||
+				strcmp( pField, "ap" ) == 0 || strcmp( pField, "ammo" ) == 0 || strcmp( pField, "hand" ) == 0 ||
+				strcmp( pField, "items" ) == 0 || strcmp( pField, "moving" ) == 0 );
+		}
+		if ( strcmp( pField, "id" ) == 0 )			*plValue = pMerc->ubProfile;
+		else if ( strcmp( pField, "grid" ) == 0 )	*plValue = pMerc->sGridNo;
+		else if ( strcmp( pField, "life" ) == 0 )	*plValue = pMerc->bLife;
+		else if ( strcmp( pField, "ap" ) == 0 )		*plValue = pMerc->bActionPoints;
+		else if ( strcmp( pField, "ammo" ) == 0 )	*plValue = pMerc->inv[ HANDPOS ].ubGunShotsLeft;
+		else if ( strcmp( pField, "hand" ) == 0 )	*plValue = pMerc->inv[ HANDPOS ].usItem;
+		else if ( strcmp( pField, "moving" ) == 0 )	*plValue = pMerc->sGridNo != pMerc->sFinalDestination;
+		else if ( strcmp( pField, "items" ) == 0 )
+		{
+			for ( iID = 0; iID < NUM_INV_SLOTS; iID++ )
+			{
+				lCount += pMerc->inv[ iID ].usItem != NOTHING;
+			}
+			*plValue = lCount;
+		}
+		else return( 0 );
+		return( 1 );
+	}
+	return( 0 );
+}
+
+// "merc", "enemy" (nearest seen one), "grid N", "rel DX DY" (from the merc).
+int JA2PPCTestScreenPos( const char *pWhat, int *piX, int *piY )
+{
+	SOLDIERTYPE *pSoldier = NULL;
+	INT16 sX, sY;
+	int iA = 0, iB = 0;
+
+	if ( strcmp( pWhat, "merc" ) == 0 )
+	{
+		pSoldier = JA2PPCTestMerc( );
+	}
+	else if ( strcmp( pWhat, "enemy" ) == 0 )
+	{
+		pSoldier = JA2PPCTestEnemy( TRUE, TRUE );
+	}
+	else if ( sscanf( pWhat, "grid %d", &iA ) == 1 )
+	{
+		GetGridNoScreenPos( (INT16)iA, 0, &sX, &sY );
+		*piX = sX;
+		*piY = sY;
+		return( 1 );
+	}
+	else if ( sscanf( pWhat, "rel %d %d", &iA, &iB ) == 2 && JA2PPCTestMerc( ) != NULL )
+	{
+		GetGridNoScreenPos( (INT16)( JA2PPCTestMerc( )->sGridNo + iB * WORLD_COLS + iA ), 0, &sX, &sY );
+		*piX = sX;
+		*piY = sY;
+		return( 1 );
+	}
+	if ( pSoldier != NULL )
+	{
+		JA2PPCTestSoldierPoint( pSoldier, piX, piY );
+		return( 1 );
+	}
+	return( 0 );
+}
+
 // ---------------------------------------------------------------------------
 // Standard Gaming Platform/RegInst.c
 
