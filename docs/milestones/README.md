@@ -27,6 +27,7 @@ Screenshots are committed beside each README (owner's decision,
 | [m3.3](m3.3/) | 2026-10-29 | Laptop sites: links, Bobby Ray, funeral, florist, insurance, MERC, IMP, e-mails on later days; 99.4–100 % against Windows |
 | [m3.4](m3.4/) | 2026-11-29 | Platform update from RA2/Siedler 4 PPC: CopyBits present (+20–50 % laptop fps), file cache, pooled allocator, HoldMemory, yields; macdbg debug channel, QEMU agent VM, host regression, playtest kit |
 | [m3.5](m3.5/) | 2026-11-29 | Time passing (warp), Gus arrives in Omerta, insurance contract, Speck's e-mail, M.E.R.C. account and hire (Haywire); in full screen on the PowerBook |
+| [m3.6](m3.6/) | 2026-11-30 | Phase 3 exit: sites 99.4–100 % and IMP 100 % (11 screens) against Windows on the PowerBook; `IMP.dat` byte-identical except the game's own dice |
 | [m7.1](m7.1/) | 2026-10-29 | Sound ahead of tactical: IMA ADPCM merc speech with lip sync, 16-bit button clicks; accepted by ear on the PowerBook |
 
 Next (docs/plan.md): m3.5

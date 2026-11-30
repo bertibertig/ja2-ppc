@@ -1,0 +1,208 @@
+# m3.6: the BSE/IMP character test on a new game, day 1: Psych Pro's
+# e-mail with the code, the BSE site, code XEP624, the member form, the
+# personality quiz, attributes, portrait and voice, the payment of $3,000
+# and the new merc in personnel. Coordinates and waits match winref
+# (tools/winref.sh run). After the last Windows-comparable shot, a warp
+# (Mac and host only) to day 3, 09:00 for the BSE results e-mail.
+timeout 600
+wait 20000
+expect main
+click 318 286
+wait 3000
+click 200 437
+wait 2000
+click 278 314
+wait 8000
+seed 1
+key Escape
+waitfor laptop 30000
+wait 3000
+click 549 100
+wait 3000
+click 325 234
+wait 3000
+shot imp_01_laptop
+click 60 80
+wait 5000
+shot imp_02_mail
+click 300 178
+wait 4000
+shot imp_03_psych
+click 557 403
+wait 4000
+shot imp_04_after
+click 60 112
+wait 2000
+shot imp_05_web
+click 160 130
+wait 8000
+shot imp_06_imp
+key X
+wait 100
+key E
+wait 100
+key P
+wait 100
+key 6
+wait 100
+key 2
+wait 100
+key 4
+wait 600
+key Return
+wait 5900
+click 393 247
+wait 5000
+click 420 190
+wait 500
+key T
+wait 100
+key E
+wait 100
+key S
+wait 100
+key T
+wait 200
+click 350 251
+wait 500
+key T
+wait 100
+key E
+wait 100
+key S
+wait 100
+key T
+wait 200
+click 317 310
+wait 1000
+shot imp_form
+wait 1000
+click 365 387
+wait 5000
+shot imp_main2
+wait 1000
+click 180 335
+wait 5000
+click 365 387
+wait 5000
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 1900
+click 150 159
+wait 600
+click 455 375
+wait 4900
+shot imp_quizdone
+wait 2000
+click 268 297
+wait 5000
+click 364 297
+wait 5000
+click 300 335
+wait 6000
+click 365 387
+wait 6000
+click 540 152
+wait 600
+click 540 152
+wait 600
+click 540 152
+wait 2800
+click 365 387
+wait 6000
+click 360 253
+wait 6000
+click 420 335
+wait 6000
+click 365 403
+wait 5000
+click 540 335
+wait 6000
+click 365 403
+wait 5000
+shot imp_main4
+# The skills are rolled when the character is compiled (Random in IMP
+# Compile Character.c): reseed so the host and the Mac roll the same.
+# Windows cannot be seeded; its skills differ by chance.
+seed 2
+click 365 187
+wait 5000
+shot imp_confirm
+click 365 325
+wait 5000
+click 600 40
+wait 2000
+click 60 208
+wait 4000
+shot imp_personnel
+log warp to the BSE results e-mail (day 3, 07:00)
+warp 3360
+wait 3000
+click 325 234
+wait 2000
+click 60 80
+wait 4000
+click 561 103
+wait 2000
+shot imp_mail_day3
+click 300 216
+wait 4000
+shot imp_bse_results
+quit

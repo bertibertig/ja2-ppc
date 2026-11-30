@@ -2410,7 +2410,7 @@ void FreeUpNPCFromTurning(SOLDIERTYPE *pSoldier, INT8 bLook) { NOT_PORTED( "Free
 // ---------------------------------------------------------------------------
 // TacticalAI/AIUtils.c
 
-INT16 ClosestPC( SOLDIERTYPE *pSoldier, INT16 * psDistance ) { NOT_PORTED( "ClosestPC", "TacticalAI/AIUtils.c" ); return( 0 ); }
+INT16 ClosestPC( SOLDIERTYPE *pSoldier, INT16 * psDistance ) { NOT_PORTED( "ClosestPC", "TacticalAI/AIUtils.c" ); if ( psDistance ) *psDistance = (INT16)WORLD_MAX; return( NOWHERE ); } // no PC in a world
 UINT8 SoldierDifficultyLevel( SOLDIERTYPE * pSoldier ) { NOT_PORTED( "SoldierDifficultyLevel", "TacticalAI/AIUtils.c" ); return( 0 ); }
 INT16 ClosestKnownOpponent(SOLDIERTYPE *pSoldier, INT16 * psGridNo, INT8 * pbLevel) { NOT_PORTED( "ClosestKnownOpponent", "TacticalAI/AIUtils.c" ); return( 0 ); }
 BOOLEAN ValidCreatureTurn( SOLDIERTYPE * pCreature, INT8 bNewDirection ) { NOT_PORTED( "ValidCreatureTurn", "TacticalAI/AIUtils.c" ); return( 0 ); }
@@ -3284,7 +3284,7 @@ BOOLEAN LoadWorld( UINT8 *puiFilename ) { NOT_PORTED( "LoadWorld", "TileEngine/w
 // TileEngine/worldman.c
 
 void SetTreeTopStateForMap( ) { }
-UINT8 WhoIsThere2( INT16 sGridNo, INT8 bLevel ) { NOT_PORTED( "WhoIsThere2", "TileEngine/worldman.c" ); return( 0 ); }
+UINT8 WhoIsThere2( INT16 sGridNo, INT8 bLevel ) { NOT_PORTED( "WhoIsThere2", "TileEngine/worldman.c" ); return( NOBODY ); } // no world: nobody there
 BOOLEAN AddOnRoofToHead( UINT32 iMapIndex, UINT16 usIndex ) { NOT_PORTED( "AddOnRoofToHead", "TileEngine/worldman.c" ); return( 0 ); }
 BOOLEAN AddTopmostToHead( UINT32 iMapIndex, UINT16 usIndex ) { NOT_PORTED( "AddTopmostToHead", "TileEngine/worldman.c" ); return( 0 ); }
 BOOLEAN RemoveOnRoof( UINT32 iMapIndex, UINT16 usIndex ) { NOT_PORTED( "RemoveOnRoof", "TileEngine/worldman.c" ); return( 0 ); }

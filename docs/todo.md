@@ -10,10 +10,10 @@ phase or milestone in brackets. Finished work is kept by phase under
 
 ## Start here (2026-11-29)
 
-Next milestone: **m3.6**, the Phase 3 exit: all sites and IMP against
-winref on the PowerBook. m3.5 (time passing, arrivals, M.E.R.C. hiring,
-insurance; `tests/autotest/phase3-time.txt`) is done (docs/milestones/m3.5),
-m3.4 (platform update) before it. Test paths now: host
+Phase 3 is done (m3.6, 2026-11-30, docs/milestones/m3.6): sites and IMP
+match Windows on the PowerBook. Next is **Phase 4, m4.1**: the first
+tactical map (world, tilesets, render world). m3.5 (time passing, arrivals,
+M.E.R.C., insurance) and m3.4 (platform update) came before. Test paths now: host
 `tools/regress.sh`, QEMU agent VM (`tools/os9-emu.sh agent-start`,
 `tools/machw.py --target qemu-os9`), PowerBook (`tools/machw.py`), macdbg
 debug channel (`dbg_cmd`, `wait_checkpoint`), Windows original
@@ -56,18 +56,9 @@ Open leftovers:
 - [ ] A 1-day contract running out while in the laptop (the merc asks for
       a renewal through the dialogue queue): check once the map screen
       runs the quotes [Phase 5].
-- [ ] **IMP part of `phase3-sites.txt` on the PowerBook** matches only
-      36 % (title area differs from impform on): look at `.hw-out/sites`
-      shots; probably the script drifts (timing), not the game. With the
-      new `wait_log` command, wait for the screen instead of fixed times
-      [m3.6].
-- [ ] Walk the remaining sites against winref: MERC (after Speck's mail,
-      day 2-3), Bobby Ray (bookmark after a hire), IMP (questionnaire,
-      portraits, voices, `IMP.dat` via `SwapMercProfileLE`), funeral,
-      florist, insurance, broken link; e-mail with attachments/pages
-      [m3.6].
-- [ ] Review generated stand-ins whose `0` result means something on the
-      laptop paths (e.g. `WhoIsThere2` should be `NOBODY`) [m3.6].
+- [ ] Compare M.E.R.C., Speck's e-mail, arrivals and the broken-link page
+      (M.E.R.C. server down) with Windows once the map screen passes time
+      there [Phase 5].
 
 ### Later phases
 
@@ -187,6 +178,16 @@ Open leftovers:
       (Haywire, arrives the same evening); `phase3-time.txt` passes on the
       host and on the PowerBook (full screen).
 - [x] Autotest `landed`; `warp` stops quotes started meanwhile.
+
+### m3.6 Phase 3 exit (2026-11-30)
+
+- [x] `phase3-sites.txt` confirms the insurance notice (before, every
+      later click hit it, on both sides); `phase3-imp.txt` new. Sites
+      99.4–100 %, IMP 100 % against winref on the PowerBook; `IMP.dat`
+      identical except the rolled skills and helmet.
+- [x] Stand-ins with a meaningful "none": no laptop file calls a 0/NULL
+      stand-in directly; `WhoIsThere2` now `NOBODY`, `ClosestPC`
+      `NOWHERE`.
 
 ### Phase 7 (m7.1)
 

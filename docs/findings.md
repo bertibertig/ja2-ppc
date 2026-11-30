@@ -324,3 +324,19 @@ PowerBook G3, same script and machine state, `b3227ac` vs. m3.4
   `DailyMoraleUpdate` and `HandleMoraleEvent` (Morale.c), the map screen's
   waiting-list queue (`AddSoldierToWaitingListQueue`), Strategic Pathing
   (merc paths), town reputation and creature events.
+
+
+## Phase 3 exit against Windows (m3.6, 2026-11-30)
+
+- **Modal notices stop scripts silently:** the insurance contract page
+  shows "Ihre Söldner kommen nicht in Betracht" when no A.I.M. merc is
+  hired. Unconfirmed, it swallowed every later click of `phase3-sites.txt`
+  on both systems, so equal-but-wrong shots matched 100 %. Read the shots
+  of a new script once; matching Windows is not enough.
+- **IMP is random in the original:** the two skills (`Random` in IMP
+  Compile Character.c) and the steel helmet (`PreRandom(100) < wisdom`,
+  IMP Confirm.c). Windows cannot be seeded, so these differ from winref;
+  `seed 2` before the character is compiled makes host and Mac roll alike.
+- **`IMP.dat` byte order confirmed:** the Mac's and Windows' files for the
+  same answers differ only in those rolled bytes (4 of 724).
+- Windows writes `IMP.dat` into `Data\`, as the port does.
