@@ -1,0 +1,43 @@
+# JA2 PPC: game data needed for playtesting (German build)
+# Edit when the port starts needing more data: add it here (with the reason) in the same commit.
+# Format (macdbg project_playtest): one pattern per line, relative to the data root
+# (build bundle over the original game folder), case-insensitive; "Dir/" = whole folder;
+# "!" excludes; "#" comments. Every include line must match at least one file, otherwise
+# the playtest start reports the game data as incomplete.
+
+# Libraries the game opens at startup (Standard Gaming Platform/Ja2 Libs.c:6-35)
+Data/Ambient.slf
+Data/Anims.slf
+Data/BattleSnds.slf
+Data/BigItems.slf
+Data/BinaryData.slf
+Data/Cursors.slf
+Data/Data.slf
+Data/Faces.slf
+Data/Fonts.slf
+Data/German.slf
+Data/Interface.slf
+Data/Intro.slf
+Data/Laptop.slf
+Data/LoadScreens.slf
+Data/Maps.slf
+Data/MercEdt.slf
+Data/Music.slf
+Data/Npc_Speech.slf
+Data/NpcData.slf
+Data/RadarMaps.slf
+Data/Sounds.slf
+Data/Speech.slf
+Data/TileSets.slf
+# Loose files override library contents (FileMan.c FileOpen); TileCache only loose
+Data/Tilecache/
+Data/ShadeTables/
+Data/stsounds/
+Data/
+# Configuration (Ja2.ini: CD=c; options.cfg: port options; Ja2.set: settings, kept on the Mac)
+Ja2.ini
+options.cfg
+Ja2.set
+
+# Old MPEG-1 intro conversion; the port plays the Smacker movies from Intro.slf (Intro.c:81-95)
+!Data/Intro/*.mpg
