@@ -10,11 +10,11 @@ phase or milestone in brackets. Finished work is kept by phase under
 
 ## Start here (2026-11-29)
 
-Phase 4 runs on QEMU and the host (m4.1–m4.4, 2026-11-30): the whole
-remaining game is compiled, Omerta loads 100 % like Windows, Gus lands,
-walks, shoots, and the AI takes its turn. **The PowerBook was off: run
-`phase4-omerta`, `phase4-landing` and `phase4-combat` there first** (see
-"Phase 4" below), then Phase 5 (map screen, travel). Phase 3 is done
+Phase 4 is done (m4.1–m4.4): on QEMU and the host since 2026-11-30, on
+the PowerBook since 2026-12-02 (`phase4-omerta`, `phase4-landing`,
+`phase4-combat` pass; Omerta pixel-identical to QEMU). Next: Phase 5
+(map screen, travel) and the tactical scroll performance (section 2).
+Phase 3 is done
 (m3.6, 2026-11-30). Test paths now: host
 `tools/regress.sh`, QEMU agent VM (`tools/os9-emu.sh agent-start`,
 `tools/machw.py --target qemu-os9`), PowerBook (`tools/machw.py`), macdbg
@@ -40,6 +40,10 @@ Open leftovers:
       startup and the menus (25.9 → 18.7 MB free of 29.4 MB): loading plus
       pool chunks that are never returned. Watch it over a long laptop
       session; check the `SIZE` partition again with Phase 4 maps.
+      With Omerta loaded (2026-12-02): 3.7 MB free in tactical, 2.7 MB at
+      the lowest during the map load (profile CSV `free_kb`). Tight: check
+      larger maps and a sector change before Phase 5 adds more; raise the
+      `SIZE` partition if it drops below ~2 MB [Phase 4/5].
 - [x] `display_mode=switch` on the PowerBook (2026-11-29): 640x480 full
       screen without menu bar, colours right, mode restored on quit
       (`phase3-time.txt` ran in it). Default still decided in Phase 8.
@@ -62,13 +66,12 @@ Open leftovers:
       (M.E.R.C. server down) with Windows once the map screen passes time
       there [Phase 5].
 
-### Phase 4: tactical (QEMU/host done 2026-11-30)
+### Phase 4: tactical (done 2026-11-30, PowerBook 2026-12-02)
 
-- [ ] **PowerBook acceptance** of m4.1–m4.4: `tools/machw.py autotest`
-      with `phase4-omerta.txt`, `phase4-landing.txt`, `phase4-combat.txt`;
-      compare with the QEMU shots; frame times in Omerta (profile build)
-      and memory (`mem_history`, the 32 MB `SIZE` partition with a map
-      loaded) [m4.x].
+- [x] **PowerBook acceptance** of m4.1–m4.4 (2026-12-02): all three
+      scripts pass; up to the landing every shot matches QEMU 100 %, after
+      it the fight differs by frame timing (findings.md). Profile in
+      section 2, memory in m3.4 leftovers.
 - [ ] Battle and ambience sounds by ear (QEMU has no usable sound out of
       the headless VM): gunshots, hits, the helicopter, birds/wind; the
       logs show no sound errors [m4.3/m4.4, Phase 7].
@@ -100,6 +103,13 @@ Open leftovers:
 
 ## 2. Performance (target 604/120)
 
+- [ ] Tactical scrolling is over budget on the G3 (2026-12-02,
+      `tests/autotest/phase4-profile.txt`, uncapped): idle 6.2 ms mean /
+      9.2 ms p95, scrolling 19.4 ms mean / 39.5 ms p95 (present 7.6 ms),
+      idle on a tree-heavy view 14.4 ms (present 9.2 ms). The profiler's
+      `logic`/`render` zones are not wired into the game loop yet: add
+      them around `RenderWorld`/the blitters first, then decide between
+      a cheaper present and faster blitters [Phase 4/8].
 - [ ] Remaining load cost is file opens: ~4,100 before the main menu.
       With the m3.4 probe cache launch → menu is 7.1 s (before 7.2–7.6 s);
       profile what the File Manager still costs (`ja2-profile`).

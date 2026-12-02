@@ -1,7 +1,13 @@
 # m4.2 — Mercs in the sector (2026-11-30)
 
-**Emulator and host only: the PowerBook was off. Acceptance on the
-PowerBook G3 is still to do** (docs/todo.md).
+**PowerBook G3 (2026-12-02):** `phase4-landing.txt` passes (232 s); up to
+Gus on the ground every shot is 100 % identical to QEMU. Then the fight
+goes another way, as between host and QEMU: the PowerBook runs about 300
+frames per second against QEMU's 1400, and the sight checks run per frame,
+so Gus hears a movement ("Psst! Ich hör' was, Woody.") and the enemies
+move first instead of his interrupt (docs/findings.md).
+
+![](pb-01-gus-landed.png)
 
 After the helicopter drop, Gus stands in Omerta. His portrait, his gun
 and the team panel are at the bottom, his name and health bar are above

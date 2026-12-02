@@ -192,6 +192,11 @@ laptop texts go through `LoadEncryptedDataFromFile`, which already swaps.
 | Launch → main menu (init 13.2 s → 4.7 s) | PowerBook | 16.7 s → 7.5 s (own read buffer, 2026-10-29) |
 | Intro skipped → laptop | PowerBook | 1.5 s → 0.9 s |
 | Laptop program load after the animation | PowerBook | Finanzen 573 → 388 ms, Personal 536 → 265 ms (file access 110–170 ms) |
+| Map screen → Omerta loaded (Space to tactical screen) | PowerBook | 8.4 s (phase4-omerta, 2026-12-02) |
+| Tactical idle in Omerta, uncapped (profile build) | PowerBook | 6.2 ms mean, p95 9.2 ms; present 1.0 ms |
+| Tactical scrolling with the arrow keys | PowerBook | 19.4 ms mean, p95 39.5 ms; present 7.6 ms mean, 12.2 ms p95 |
+| Tactical idle after scrolling (tree-heavy view, 3D cursor) | PowerBook | 14.4 ms mean, p95 17.1 ms; present 9.2 ms |
+| Free memory in the 32 MB partition, Omerta loaded | PowerBook | 3.7 MB in tactical, 2.7 MB minimum during the map load |
 
 ## Comparison with Windows (Phase 2)
 
@@ -396,7 +401,12 @@ PowerBook G3, same script and machine state, `b3227ac` vs. m3.4
   host runs and QEMU (the game's sight and AI checks run per frame and per
   clock tick). Combat scripts wait for states (`waitcheck turnbased == 1`,
   `waitcheck team == 0`) and branch with `if` (surrender box, enemy in
-  view); they never assume a fixed outcome.
+  view); they never assume a fixed outcome. On the PowerBook (about 300
+  frames per second against QEMU's 1400 in the same script time) the
+  landing goes another way: everything up to Gus on the ground is
+  pixel-identical to QEMU, then Gus hears a movement and the enemies take
+  the first turn instead of his interrupt (2026-12-02).
+  `phase4-combat.txt` passes on both.
 - **Turn-based input is two clicks:** on button down in move mode the UI
   plans the path (`C_WAIT_FOR_CONFIRM`), the next release moves
   (`CONFIRM_MOVE_MODE`); on an enemy the first release aims

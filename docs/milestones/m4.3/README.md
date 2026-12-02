@@ -1,7 +1,10 @@
 # m4.3 — Movement, items, lighting, ambience (2026-11-30)
 
-**Emulator and host only: the PowerBook was off. Acceptance on the
-PowerBook G3 is still to do, and so is the sound by ear** (docs/todo.md).
+**PowerBook G3 (2026-12-02):** `phase4-combat.txt` passes (246 s): path
+and AP cost on the first click, Gus walks on the second, the inventory
+shows his 8 items. Sound by ear is still to do.
+
+![](pb-01-moved.png) ![](pb-02-inventory.png)
 
 Script: `tests/autotest/phase4-combat.txt`, turn 2 (after the AI's turn).
 QEMU (Mac OS 9.2.2) and host: `result=pass`.

@@ -1,7 +1,10 @@
 # m4.1 — The first tactical map: Omerta (A9) (2026-11-30)
 
-**Emulator and host only: the PowerBook was off. Acceptance on the
-PowerBook G3 is still to do** (docs/todo.md).
+**PowerBook G3 (2026-12-02):** `phase4-omerta.txt` passes (154 s); the
+map screen, the helicopter and Omerta with the tactical help are 100 %
+identical to QEMU. Map screen → Omerta loaded takes 8.4 s.
+
+![](pb-01-omerta-help.png)
 
 The rest of the original game is compiled in at once: all remaining files
 of TileEngine, Tactical, TacticalAI and Strategic, plus `gamescreen.c`,

@@ -1,7 +1,12 @@
 # m4.4 — Combat against the AI; Phase 4 exit (2026-11-30)
 
-**Emulator and host only: the PowerBook was off. Phase 4 counts as
-done on the PowerBook only after these scripts pass there** (docs/todo.md).
+**PowerBook G3 (2026-12-02):** `phase4-combat.txt` passes: Gus aims
+(TORSO), hits (enemy life 140 → 106), ends the turn, the AI moves, and his
+second shot kills one of the three enemies. Phase 4 is accepted. Tactical
+frame times (profile build): idle 6.2 ms mean, scrolling 19.4 ms mean /
+39.5 ms p95, over the budget (docs/todo.md section 2).
+
+![](pb-01-shot.png)
 
 Script: `tests/autotest/phase4-combat.txt`: the whole Phase 3 start
 (new game, hire Gus), the map screen, the helicopter drop into Omerta,
