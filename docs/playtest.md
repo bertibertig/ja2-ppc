@@ -136,11 +136,11 @@ Läufe vom 2026-10-28/29 ersetzen das Anspielen von Hand nicht.
 
 Automatisch geprüft auf QEMU, dem Linux-Host und seit 2026-12-02 auch auf
 dem PowerBook (`phase4-omerta`, `phase4-landing`, `phase4-combat` bestehen,
-noch nicht committet). Von Hand ist alles noch offen.
+4633228). Von Hand ist alles noch offen.
 
 - [ ] Scrollen in Omerta (Pfeiltasten und Mausrand) auf dem PowerBook:
       fühlt es sich flüssig genug an? Gemessen 19 ms im Mittel, Spitzen
-      um 40 ms (`phase4-profile`, noch nicht committet).
+      um 40 ms (`phase4-profile`, 4633228).
 - [ ] Ton beim Kampf auf dem PowerBook anhören: Schüsse, Treffer,
       Hubschrauber, Vögel/Wind, Gus' Sprüche.
 
